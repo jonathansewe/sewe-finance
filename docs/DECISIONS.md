@@ -1129,3 +1129,87 @@ the ones no file can do, so they get a written checklist instead.
 - *Dashboard-only setup with no Blueprint:* settings drift and can't be reviewed in a PR.
 - *Render auto-deploy on every commit:* a red build on `main` could still go live.
 - *Neon's pooled URL:* prepared-statement errors under transaction pooling, for no benefit at one instance.
+
+---
+
+# M3 decisions (statement import)
+
+## D-56 · M3 scope: what waits for M4, M5 and M6
+*2026-12-08 · SPEC 7.1, 8, 11.1*
+
+**Decision.**
+- **Categories start in M4.** The `categories`/`category_rules` tables and `transactions.category_id`/`category_source` arrive with M4's migration. Until then the import preview shows no categories.
+- **Editing transactions** (`PATCH`, bulk move) waits for M4; **cash entries** wait for M6. M3 ships the read-only list.
+- **The Playwright smoke test moves to M5.** SPEC 11.1 has it end on "see the Reports total", and Reports arrive in M5. M3 was checked by a local browser run of the full journey instead: sign-up → TOTP → two imports → format-lock error.
+
+**Reason.** Adding category columns before the categorizer exists would mean guessing their shape, then migrating again. A smoke test that can't reach its last step would have to be rewritten in M5 anyway.
+
+**Rejected alternative.** *Ship placeholder categories ("Uncategorized") in M3:* extra schema and UI that M4 would replace.
+
+## D-57 · Account balance = latest statement balance + later transactions
+*2026-12-08 · SPEC 5, 7.1*
+
+**Decision.** When a statement prints a balance (OFX `LEDGERBAL`, or a CSV balance column), the account keeps the newest one and its date. The current balance is that number plus every transaction dated **after** it. Without one, the balance is the plain sum of imported transactions, and the app labels it "Sum of imported transactions".
+
+**Reason.** The sum of imported rows is only the true balance if the first import started at a zero balance, which is almost never the case. A printed balance is the bank's own truth. Anchoring on the newest one and adding later rows stays right when statements overlap or arrive out of order. Labelling the fallback keeps it from pretending to be the bank balance.
+
+**Rejected alternatives.** *Always the plain sum:* wrong for every real account. *Ask the user for an opening balance:* an extra step at the first import, for a number the file usually has.
+
+## D-58 · CSV mappings remembered per header layout
+*2026-12-08 · SPEC 5, 7.1*
+
+**Decision.** A user's answer to "which column is which?" is stored in `bank_csv_mappings`, keyed by `(user_id, header_signature)`, the SHA-256 of the normalized header row. The institution name is stored alongside, for reference only.
+
+**Reason.** SPEC 7.1 says "remember the mapping per bank". Each bank's export has its own header row, so the headers *are* the bank's fingerprint, and they work even when the account has no institution name. Two accounts at the same bank share the answer automatically.
+
+**Rejected alternative.** *Key by institution name:* often empty, typed differently each time, and one bank can offer two export layouts.
+
+## D-59 · An in-house OFX reader instead of `ofxparse`
+*2026-12-08 · SPEC 3, 7.1 · `api/app/services/parsers/ofx_parser.py`*
+
+**Decision.** `ofxparse` (named in SPEC 3) was tried and dropped. A ~90-line reader in `ofx_parser.py` scans the tags in order. It handles OFX 1.x (SGML, where leaf tags have no closing tag) and 2.x (XML).
+
+**Reason.** `ofxparse` 0.21 (last released 2021):
+1. Raises an error on any transaction without a FITID. Its lenient mode instead **drops those transactions silently**, which is the exact bug dedupe Rule B exists to avoid.
+2. Parses XML with an HTML parser and warns on every file.
+3. Pulls in BeautifulSoup and `six`.
+
+A statement needs only a handful of tags (STMTTRN, DTPOSTED, TRNAMT, FITID, NAME, MEMO, ACCTID, LEDGERBAL), and the reader is fully covered by tests on invented v1 and v2 files.
+
+**Rejected alternatives.** *Pre-insert fake FITIDs so `ofxparse` accepts the file:* a hack that hides the real data. *Lenient mode:* silent data loss.
+
+## D-60 · Errors may carry `details`; a named column tolerates a few bad cells
+*2026-12-08 · SPEC 8 · `api/app/errors.py`, `csv_parser.py`*
+
+**Decision.**
+- The error shape gains an optional field: `{"error": {"code", "message", "details"?}}`. Example: `details: {"row": 12}` for `csv_row_invalid`, and `{"format": "OFX"}` for `account_format_locked`. Code and message are unchanged, so every existing client keeps working.
+- Column detection accepts a column called "Amount" or "Date" when at least 80% of its cells parse. Then `parse_csv` stops at the bad row and names it.
+
+**Reason.** "Row 12 couldn't be read" is something a user can act on; a generic error isn't. Before this change, one bad cell made the Amount column look like text. The user then got the column-mapping question, which can't fix a bad cell.
+
+**Rejected alternative.** *Skip unreadable rows and import the rest:* totals would silently be wrong.
+
+## D-61 · Uploads: size checked before parsing, never written to disk
+*2026-12-08 · SPEC 6.3, 7.1 · `api/app/routers/imports.py`*
+
+**Decision.** `POST /imports/preview` reads the multipart body by hand:
+- It refuses a missing `Content-Length` (411) or one over 5 MB + 64 KB (413) **before** parsing.
+- It raises Starlette's spool threshold above the limit, so an upload is never written to a temp file.
+- It parses in a worker thread.
+
+**Reason.** FastAPI parses a form body before any dependency runs, so a size check written as a dependency comes too late: a huge upload would already be in memory. Starlette spools uploads over 1 MB to a temporary file on disk, and SPEC 6.3 says statements never touch disk. Parsing is CPU and database work, so it runs off the event loop.
+
+**Rejected alternative.** *FastAPI `UploadFile` parameter:* simpler code, but it lets files spill to disk and checks the size too late.
+
+## D-62 · Bank-data details
+*2026-12-08*
+
+| Choice | Why |
+|---|---|
+| Every bank route (reads too) requires TOTP | SPEC 6.2 says "before any bank data"; reading is bank data too |
+| 12–19-digit numbers in descriptions become `••••1234` before hashing and storage | SPEC 6.3: never store a full card or account number |
+| Unconfirmed previews are deleted after 24 h | They hold parsed rows; nothing should linger |
+| Amounts are parsed with `Decimal`: `(12.30)`, `12.30-`, `$1,234.56` and `1.234,56` are all accepted, more than 2 decimals is refused | Exact cents; refusing beats guessing |
+| A second confirm is a 409, and the format lock is set by a conditional UPDATE | Two tabs racing can't double-import or mix formats |
+| The import screen is a normal hidden route that resets every time it opens | In this Expo Router version, `href: null` *redirects away* from a tab route; tab screens stay mounted |
+| The TOTP QR SVG has no `class` attributes | React on web warned on every screen after sign-up |
