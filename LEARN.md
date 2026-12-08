@@ -103,3 +103,49 @@ counts attempts (rate limits), and never stores a secret in plain text.
 **Try it.** In `api/app/config.py`, change `refresh_grace_seconds` to `0`
 and run `uv run pytest tests/test_refresh.py`. The grace test fails: a
 second tab refreshing a moment later would now log you out. Put it back.
+
+---
+
+## M3 · Import, dedupe, format lock
+
+**What we built.** You can now import a bank statement (CSV, OFX or QFX). You
+preview it, confirm it, and see "X imported, Y skipped as duplicates". Each
+row gets a fingerprint (a *dedupe hash*), so importing the same or an
+overlapping statement never creates a duplicate, while two real $2.90 subway
+rides on the same day stay two rows. Home now shows real balances and recent
+transactions.
+
+**Files**
+
+| File | What it does |
+|---|---|
+| `api/app/models/banking.py` | Accounts, imports, transactions, remembered CSV layouts. |
+| `api/app/services/money.py` | `"(1,234.56)"` → `-123456` cents with `Decimal`, never a float. |
+| `api/app/services/dedupe.py` | The fingerprints: FITID if the bank gave one, else date + cents + text + "nth identical row" (your exercise). |
+| `api/app/services/parsers/csv_parser.py` | Finds the date/description/amount columns, then reads every row or names the bad one. |
+| `api/app/services/parsers/ofx_parser.py` | Reads OFX/QFX (Quicken) files, old SGML and new XML. |
+| `api/app/services/imports.py` | Preview (parse, mark duplicates, park the rows) and confirm (insert once, format lock, balance). |
+| `api/app/routers/accounts.py`, `imports.py`, `transactions.py` | The HTTP endpoints for the above. |
+| `app/app/(tabs)/import.tsx` | The import screen: account → file → (columns) → preview → report. |
+| `app/app/(tabs)/index.tsx` | Home: total balance, account tiles, recent transactions. |
+| `app/lib/money.ts`, `files.ts` | Cents → "$1,234.56" per language; the file picker. |
+
+**New concepts**
+
+- **Idempotent import:** running it twice has the same effect as once. Here the database guarantees it: `UNIQUE (account_id, dedupe_hash)` plus `INSERT … ON CONFLICT DO NOTHING` (`services/imports.py`).
+- **Why not floats for money:** `0.1 + 0.2` is `0.30000000000000004` in binary floating point. `Decimal` works in base 10, and the database stores whole cents (`services/money.py`).
+- **Two-step commit (preview → confirm):** show the user what *would* happen, store nothing real, and apply it only on "yes", exactly once (`confirm`'s conditional `UPDATE … WHERE status = 'preview'`).
+
+**Commands**
+
+| Command | What it does |
+|---|---|
+| `uv run pytest tests/test_imports.py -k omny` | Runs only the tests whose name contains "omny" (`-k` filters by name). |
+| `uv run alembic upgrade head` | Creates the M3 tables in your local database. |
+| `uv run pytest ../exercises/M3` | Runs your `compute_dedupe_hashes` against the exercise tests. |
+| `npx jest --selectProjects app --testPathPatterns import` | Runs only the app tests whose file name matches "import". |
+
+**Try it.** Export a real statement from your bank as CSV, import it into a
+new account, then import the same file again. The second preview should
+say "New: 0". If your bank's layout makes the app ask which column is
+which, answer once and import a second month: it won't ask again.
