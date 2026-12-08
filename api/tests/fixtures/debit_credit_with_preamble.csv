@@ -1,0 +1,8 @@
+Account Name:,Everyday Checking
+Account Number:,...1234
+Statement period:,10/01/2026 - 10/31/2026
+
+Posting Date,Details,Debit,Credit,Balance
+10/01/2026,"KEY FOOD #212",42.18,,"1,957.82"
+10/02/2026,PAYROLL SAMPLECO,,"1,240.00","3,197.82"
+10/04/2026,CARD PAYMENT 4111 1111 1111 1234,300.00,,"2,897.82"
