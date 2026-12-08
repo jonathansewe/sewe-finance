@@ -118,7 +118,7 @@ def test_csv_into_ofx_account_is_refused(client: TestClient, outbox: Outbox) -> 
     r = upload(client, h, account, "statement_oct_1_15.csv")
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "account_format_locked"
-    assert r.json()["error"]["details"] == {"format": "ofx"}
+    assert r.json()["error"]["details"] == {"format": "OFX"}
 
 
 def test_ofx_into_csv_account_is_refused(client: TestClient, outbox: Outbox) -> None:

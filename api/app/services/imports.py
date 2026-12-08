@@ -58,7 +58,7 @@ def _format_locked(account: Account) -> ApiError:
         409,
         "account_format_locked",
         f"This account takes {account.import_format} files only; use a separate account",
-        details={"format": account.import_format or ""},
+        details={"format": (account.import_format or "").upper()},
     )
 
 
