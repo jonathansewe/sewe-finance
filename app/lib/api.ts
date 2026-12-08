@@ -28,6 +28,8 @@ export class ApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    // Optional extras, e.g. { row: 12 } for an unreadable statement line.
+    public details: Record<string, string | number> = {},
   ) {
     super(message);
   }
@@ -53,10 +55,76 @@ export type Settings = { theme: 'dark' | 'light' | 'system'; language: 'en' | 'f
 export type TotpSetup = { secret: string; otpauth_uri: string; qr_svg: string };
 export type PasskeyOptions = { challenge_id: string; options: Record<string, unknown> };
 
+// Money is always integer cents; negative = money out.
+export type AccountType = 'checking' | 'savings' | 'credit' | 'cash';
+export type Account = {
+  id: string;
+  nickname: string;
+  institution_name: string | null;
+  type: AccountType;
+  last4: string | null;
+  import_format: 'csv' | 'ofx' | null;
+  current_balance_cents: number;
+  balance_source: 'statement' | 'transactions';
+  balance_as_of: string | null;
+  transaction_count: number;
+};
+export type PreviewRow = {
+  posted_on: string;
+  description: string;
+  amount_cents: number;
+  is_duplicate: boolean;
+};
+export type PreviewReady = {
+  status: 'ready';
+  import_id: string;
+  file_type: 'csv' | 'ofx' | 'qfx';
+  row_count: number;
+  new_count: number;
+  duplicate_count: number;
+  already_imported_on: string | null;
+  detected_last4: string | null;
+  rows: PreviewRow[];
+};
+export type CsvMapping = {
+  date_column: number;
+  description_column: number;
+  date_format: string;
+  amount_column: number | null;
+  debit_column: number | null;
+  credit_column: number | null;
+  balance_column: number | null;
+  negate: boolean;
+};
+export type MappingRequired = {
+  status: 'mapping_required';
+  columns: string[];
+  sample: string[][];
+  suggested: CsvMapping | null;
+  date_formats: string[];
+};
+export type ImportResult = {
+  import_id: string;
+  imported: number;
+  skipped_duplicates: number;
+  account: Account;
+};
+export type Transaction = {
+  id: string;
+  account_id: string;
+  posted_on: string;
+  description: string;
+  amount_cents: number;
+  is_cash: boolean;
+};
+export type TransactionPage = { items: Transaction[]; page: number; has_more: boolean };
+/** A picked file: a web File/Blob, or a native file URI. */
+export type UploadFile = { name: string; blob?: Blob; uri?: string; type?: string };
+
 // --- Core request ------------------------------------------------------------
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
-type RequestOptions = { method?: Method; body?: unknown; auth?: boolean };
+type RequestOptions = { method?: Method; body?: unknown; form?: FormData; auth?: boolean };
 
 let sessionEndedHandler: () => void = () => {};
 
@@ -67,6 +135,7 @@ export function onSessionEnded(handler: () => void): void {
 
 async function send(path: string, options: RequestOptions, withAuth: boolean): Promise<Response> {
   const headers: Record<string, string> = {};
+  // For FormData the browser sets Content-Type itself (with the boundary).
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   const access = getAccessToken();
   if (withAuth && access) headers.Authorization = `Bearer ${access}`;
@@ -74,7 +143,7 @@ async function send(path: string, options: RequestOptions, withAuth: boolean): P
     return await fetch(`${API_URL}${path}`, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.form ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       credentials: path.startsWith('/auth/') ? 'include' : 'omit',
     });
   } catch {
@@ -86,8 +155,17 @@ async function parse<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T;
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = (data as { error?: { code?: string; message?: string } } | null)?.error;
-    throw new ApiError(response.status, error?.code ?? 'unknown', error?.message ?? '');
+    const error = (
+      data as {
+        error?: { code?: string; message?: string; details?: Record<string, string | number> };
+      } | null
+    )?.error;
+    throw new ApiError(
+      response.status,
+      error?.code ?? 'unknown',
+      error?.message ?? '',
+      error?.details ?? {},
+    );
   }
   return data as T;
 }
@@ -176,4 +254,28 @@ export const api = {
   passkeyLoginOptions: () => post<PasskeyOptions>('/auth/passkey/login/options'),
   passkeyLoginVerify: (challengeId: string, credential: unknown) =>
     post<TokenResponse>('/auth/passkey/login/verify', { challenge_id: challengeId, credential }),
+
+  // --- Bank data (M3) ---
+  accounts: () => request<Account[]>('/accounts'),
+  createAccount: (nickname: string, type: AccountType) =>
+    request<Account>('/accounts', { method: 'POST', body: { nickname, type } }),
+  transactions: (params: { page?: number; account?: string } = {}) => {
+    const query = new URLSearchParams({ page: String(params.page ?? 1) });
+    if (params.account) query.set('account', params.account);
+    return request<TransactionPage>(`/transactions?${query.toString()}`);
+  },
+  previewImport: (file: UploadFile, accountId: string, mapping?: CsvMapping) => {
+    const form = new FormData();
+    if (file.blob) {
+      form.append('file', file.blob, file.name);
+    } else {
+      // React Native's FormData takes { uri, name, type } for a local file.
+      form.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+    }
+    form.append('account_id', accountId);
+    if (mapping) form.append('mapping', JSON.stringify(mapping));
+    return request<PreviewReady | MappingRequired>('/imports/preview', { method: 'POST', form });
+  },
+  confirmImport: (importId: string) =>
+    request<ImportResult>(`/imports/${importId}/confirm`, { method: 'POST' }),
 };
