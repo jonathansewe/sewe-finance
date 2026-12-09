@@ -107,8 +107,18 @@ try {
   await tid('add-cash').click();
   const saved = await tid('receipt-report').innerText({ timeout: 20000 });
   if (!saved.includes('Corner Deli') || !saved.includes('$10.25')) fail(`receipt report was: ${saved}`);
+  // Chat: with no AI key the API answers through the stream with
+  // "ai_unavailable"; seeing the translated message proves the browser sent
+  // the question, read the event stream and mapped the error code.
+  await page.goto(`${APP}/chat`, { waitUntil: 'networkidle' });
+  await tid('chat-input').fill('How much did I spend this month?');
+  await tid('chat-send').click();
+  await tid('form-error').waitFor({ timeout: 20000 });
+  const chatError = await tid('form-error').innerText();
+  if (!chatError.includes("AI isn't available")) fail(`chat error was: ${chatError}`);
+  await page.screenshot({ path: `${OUT}/chat-light.png`, fullPage: true });
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
-  console.log(`SMOKE OK: ${REPORT_MONTH} spent ${EXPECT_SPENT}; cash receipt saved; CSV has ${csv.trim().split('\n').length - 1} rows`);
+  console.log(`SMOKE OK: ${REPORT_MONTH} spent ${EXPECT_SPENT}; cash receipt saved; chat stream read; CSV has ${csv.trim().split('\n').length - 1} rows`);
 } finally {
   await browser.close();
 }
