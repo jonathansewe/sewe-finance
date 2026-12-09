@@ -78,7 +78,8 @@
     "deleteButton": "Eliminar mi cuenta",
     "deleteTitle": "¿Eliminar tu cuenta?",
     "deleteConfirm": "Todo se borra de inmediato: cuentas, transacciones, recibos, fotos de recibos e historial del chat. Escribe tu contraseña para confirmar.",
-    "deleteForever": "Borrar todo"
+    "deleteForever": "Borrar todo",
+    "privacyLink": "Política de privacidad"
   },
   "languages": {
     "en": "English",
@@ -339,5 +340,26 @@
   "common": {
     "loading": "Cargando…",
     "retry": "Reintentar"
+  },
+  "privacyPolicy": {
+    "title": "Política de privacidad",
+    "updated": "Última actualización: 9 de diciembre de 2026. SEWE Finance es un proyecto personal, no una empresa, y nada aquí es asesoramiento legal ni financiero.",
+    "back": "Volver",
+    "s1h": "Qué es esta app",
+    "s1p": "SEWE Finance lee los estados de cuenta que importas tú mismo, clasifica las transacciones y responde preguntas sobre tus gastos. Es de solo lectura: nunca se conecta a tu banco y nunca puede mover dinero.",
+    "s2h": "Qué guardamos",
+    "s2p": "Tu correo electrónico; tu contraseña, solo como un hash Argon2 irreversible; tu secreto de autenticación, cifrado; las cuentas, transacciones, categorías y reglas que importas o creas; las fotos de recibos que escaneas (se eliminan la ubicación y los datos de la cámara y se reduce la imagen); y tus últimos 50 mensajes del chat. No guardamos tus credenciales bancarias, porque nunca las pedimos.",
+    "s3h": "Qué ve la IA",
+    "s3p": "SEWE envía a la IA solo lo necesario: descripciones enmascaradas para clasificar transacciones, totales de informes para responder tus preguntas y la imagen de un recibo cuando tocas Escanear. Los nombres de las personas a las que pagas se reemplazan por [PERSON]. Tus números de cuenta, contraseñas e historial completo nunca salen de nuestros servidores.",
+    "s4h": "Quién maneja tus datos",
+    "s4p": "La app funciona con servicios que procesan datos por nosotros: Render (el servidor), Neon (la base de datos), Vercel (los archivos de la app web), Cloudflare (fotos de recibos y copias de seguridad cifradas), Resend (correos de inicio de sesión) y Anthropic (la IA, para lo que describe la sección 3). Cada uno recibe solo lo que su tarea necesita. No vendemos tus datos y no mostramos anuncios.",
+    "s5h": "Cookies y rastreo",
+    "s5p": "La app web usa una sola cookie de inicio de sesión para mantenerte conectado. No hay rastreadores publicitarios ni de análisis.",
+    "s6h": "Tu control",
+    "s6p": "En Ajustes puedes exportar todo en un archivo zip, cerrar sesión en otros dispositivos y eliminar tu cuenta. Eliminar borra tus datos y fotos de recibos de inmediato, tras confirmar tu contraseña.",
+    "s7h": "Copias de seguridad",
+    "s7p": "Cada noche se hace una copia cifrada de la base de datos y se conserva 30 días. Tras eliminar tu cuenta, tus datos desaparecen de las copias cuando estas caducan, en un máximo de 30 días.",
+    "s8h": "Preguntas y cambios",
+    "s8p": "Abre una incidencia en la página de GitHub de este proyecto para cualquier pregunta. Si esta política cambia de forma importante, la fecha de arriba cambia y la app te lo indicará."
   }
 }
