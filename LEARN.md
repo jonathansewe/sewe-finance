@@ -149,3 +149,49 @@ transactions.
 new account, then import the same file again. The second preview should
 say "New: 0". If your bank's layout makes the app ask which column is
 which, answer once and import a second month: it won't ask again.
+
+---
+
+## M4 · Categorization
+
+**What we built.** Every transaction now gets a category, decided in this
+order: your own rules, then built-in keywords ("MTA" → Transport), then
+Claude for whatever is left. Before any text goes to Claude, people's names
+in transfers become `[PERSON]`. You can fix a category by tapping it, and
+the app offers to apply the fix to the same merchant, now and in future
+imports. You can also make your own categories ("Mom") and move many rows at once.
+
+**Files**
+
+| File | What it does |
+|---|---|
+| `api/app/services/categorizer.py` | The order of decisions (`categorize`, your exercise) and the database steps around it. |
+| `api/app/services/builtin_categories.py` | The 14 built-in categories and ~80 keywords. |
+| `api/app/services/rules.py` | Checks a rule when it's saved; matches exact / contains / regex (on RE2). |
+| `api/app/services/masking.py` | Zelle/Venmo/Cash App/PayPal/Apple Cash/"transfer to" names → `[PERSON]`. |
+| `api/app/services/merchant.py` | "KEY FOOD #212" → "key food", for "apply to all from this merchant". |
+| `api/app/ai/provider.py`, `anthropic_provider.py` | One AI interface; the Claude version with a JSON schema; a "no key" version. |
+| `api/app/ai/prompts/categorize_v1.py` | The prompt, in its own file so changes show up in review. |
+| `api/app/routers/categories.py` | Categories and rules endpoints. |
+| `api/scripts/eval_categorizer.py` | Measures accuracy with the real model (needs a key). |
+| `app/app/(tabs)/transactions.tsx` | All transactions with chips; fix, apply to merchant, select and move. |
+| `app/components/CategoryPicker.tsx`, `Sheet.tsx` | Choose or create a category; the bottom sheet both questions use. |
+
+**New concepts**
+
+- **Structured outputs:** we give Claude a JSON schema, and `category` may only be one of *your* category names (`enum`). The model can't invent "Restaurants" if your list says "Food & dining" (`anthropic_provider.py`).
+- **ReDoS:** a pattern like `(a+)+$` makes a backtracking regex engine (Python's `re`) try exponentially many paths on "aaaa…b". RE2 is built differently and always runs in linear time, so a user's rule can't freeze the server (`services/rules.py`).
+- **Background tasks:** `background.add_task(...)` runs a function *after* the response is sent. The user doesn't wait for the AI. The task opens its own database session, because the request's session is already closed (`categorizer.run_ai_job`).
+
+**Commands**
+
+| Command | What it does |
+|---|---|
+| `uv run pytest tests/test_categorization.py -k merchant` | The "correct one row, apply to the merchant" test. |
+| `ANTHROPIC_API_KEY=… uv run python -m scripts.eval_categorizer` | Real-model accuracy on the 40 labeled rows. `-m` runs it as a module, so `app` imports work. |
+| `uv run pytest ../exercises/M4` | Your `categorize` against the exercise tests. |
+
+**Try it.** Add a keyword to `BUILTIN_RULES` for a store you use that isn't
+there yet, with a test in `tests/test_masking_rules.py`. Then think about
+where it belongs in the list: what would go wrong if you put `"uber"`
+before `"uber eats"`?

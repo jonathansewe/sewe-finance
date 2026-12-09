@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     webauthn_rp_name: str = "SEWE Finance"
     webauthn_origin: str = "http://localhost:8081"
 
+    # --- AI (SPEC 3) ---
+    # Empty = no AI: rows no rule matches stay Uncategorized (local dev, CI).
+    anthropic_api_key: str = ""
+    ai_model_fast: str = "claude-haiku-5-5"
+    ai_model_smart: str = "claude-sonnet-5-5"
+
     # The same variable uvicorn reads for --forwarded-allow-ips (D-36).
     # Only these peers may set the client IP through X-Forwarded-For.
     forwarded_allow_ips: str = "127.0.0.1"
