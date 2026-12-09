@@ -43,12 +43,15 @@ from app.models.auth import (  # noqa: E402
     WebAuthnChallenge,
 )
 from app.models.banking import Account, BankCsvMapping, Import, Transaction  # noqa: E402
+from app.models.categories import Category, CategoryRule  # noqa: E402
 from app.models.user import User, UserSettings  # noqa: E402
 
 __all__ = [
     "Account",
     "AuthSession",
     "BankCsvMapping",
+    "Category",
+    "CategoryRule",
     "Base",
     "EmailVerificationCode",
     "Import",

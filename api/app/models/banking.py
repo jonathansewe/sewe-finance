@@ -93,6 +93,7 @@ class Transaction(TableMixin, Base):
     __table_args__ = (
         UniqueConstraint("account_id", "dedupe_hash", name="uq_transactions_account_dedupe"),
         Index("ix_transactions_user_posted", "user_id", "posted_on"),
+        CheckConstraint("category_source IN ('rule', 'ai', 'user')", name="category_source"),
     )
 
     # No single-column index: ix_transactions_user_posted starts with user_id.
@@ -108,6 +109,13 @@ class Transaction(TableMixin, Base):
     fitid: Mapped[str | None] = mapped_column(String(255))
     dedupe_hash: Mapped[str] = mapped_column(String(64))
     is_cash: Mapped[bool] = mapped_column(Boolean, default=False)
+    # NULL = Uncategorized. SET NULL: deleting a category un-categorizes rows.
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("categories.id", ondelete="SET NULL"), index=True
+    )
+    # Who decided: a rule (the user's or a built-in keyword), the AI, or the
+    # user by hand. "user" is never overwritten automatically (M4, SPEC 7.2).
+    category_source: Mapped[str | None] = mapped_column(String(10))
 
 
 class BankCsvMapping(TableMixin, Base):
