@@ -23,8 +23,10 @@ from app.models import Transaction, User
 from app.routers.categories import visible_category
 from app.schemas.banking import CategorySource, TransactionOut, TransactionPage
 from app.schemas.categories import BulkCategorize, BulkResult, RuleSuggestion, TransactionPatch
+from app.schemas.receipts import CashIn
 from app.security.deps import require_totp
 from app.services.merchant import merchant_key
+from app.services.receipts import add_cash_transaction
 from app.services.rules import rule_matches
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -146,3 +148,24 @@ def bulk_categorize(
     updated = len(result.all())  # other users' ids simply don't match
     db.commit()
     return BulkResult(updated=updated)
+
+
+@router.post("/cash", response_model=TransactionOut, status_code=201)
+def add_cash(
+    body: CashIn,
+    user: User = Depends(require_totp),  # noqa: B008
+    db: Session = Depends(get_session),  # noqa: B008
+) -> TransactionOut:
+    """Cash spent without a receipt photo (SPEC 7.4, 8)."""
+    if body.category_id is not None:
+        visible_category(db, user, body.category_id)
+    tx = add_cash_transaction(
+        db,
+        user,
+        description=" ".join(body.description.split()),
+        amount_cents=-body.amount_cents,
+        posted_on=body.posted_on,
+        category_id=body.category_id,
+    )
+    db.commit()
+    return transaction_out(tx)

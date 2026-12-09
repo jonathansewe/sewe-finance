@@ -109,6 +109,10 @@ class Transaction(TableMixin, Base):
     fitid: Mapped[str | None] = mapped_column(String(255))
     dedupe_hash: Mapped[str] = mapped_column(String(64))
     is_cash: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The receipt that backs this row (M6): a cash receipt, or a matched card one.
+    receipt_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("receipts.id", ondelete="SET NULL"), unique=True
+    )
     # NULL = Uncategorized. SET NULL: deleting a category un-categorizes rows.
     category_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("categories.id", ondelete="SET NULL"), index=True
