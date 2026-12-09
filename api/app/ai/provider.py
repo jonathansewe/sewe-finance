@@ -22,15 +22,34 @@ class AiItem:
     posted_on: date
 
 
+@dataclass(frozen=True)
+class ReceiptReading:
+    """What the AI read off a receipt; None means "couldn't read it"."""
+
+    merchant: str | None
+    total: str | None  # as printed, e.g. "42.18"; parsed to cents by the caller
+    date: str | None  # YYYY-MM-DD
+    payment_method: str | None  # "cash" | "card" | "unknown"
+    line_items: list[dict[str, str]]
+    raw: dict[str, object]
+
+
 class AiProvider(Protocol):
     def categorize(self, items: list[AiItem], categories: list[str]) -> dict[str, str]:
         """Item id → one of `categories`. Missing ids mean "don't know"."""
+        ...
+
+    def read_receipt(self, jpeg: bytes) -> ReceiptReading | None:
+        """Read a cleaned JPEG (services/images.py). None = no reading."""
         ...
 
 
 class NullProvider:
     def categorize(self, items: list[AiItem], categories: list[str]) -> dict[str, str]:
         return {}
+
+    def read_receipt(self, jpeg: bytes) -> ReceiptReading | None:
+        return None
 
 
 def get_ai_provider() -> AiProvider:
@@ -39,4 +58,6 @@ def get_ai_provider() -> AiProvider:
         return NullProvider()
     from app.ai.anthropic_provider import AnthropicProvider
 
-    return AnthropicProvider(settings.anthropic_api_key, settings.ai_model_fast)
+    return AnthropicProvider(
+        settings.anthropic_api_key, settings.ai_model_fast, smart_model=settings.ai_model_smart
+    )

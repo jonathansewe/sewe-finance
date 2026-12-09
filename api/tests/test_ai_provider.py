@@ -126,3 +126,73 @@ def test_no_key_means_no_ai(monkeypatch: Any) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     get_settings.cache_clear()
     assert isinstance(get_ai_provider(), AnthropicProvider)
+
+
+# --- receipts (M6) ------------------------------------------------------------------
+
+
+class FakeBeta:
+    """Stands in for client.beta.messages: records the call, returns a canned reply."""
+
+    def __init__(self, *responses: Any) -> None:
+        self.responses = list(responses)
+        self.calls: list[dict[str, Any]] = []
+        self.beta = SimpleNamespace(messages=self)
+
+    def create(self, **kwargs: Any) -> Any:
+        self.calls.append(kwargs)
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+def receipt_reply(payload: object, stop_reason: str = "end_turn") -> Any:
+    text = payload if isinstance(payload, str) else json.dumps(payload)
+    return SimpleNamespace(
+        stop_reason=stop_reason, content=[SimpleNamespace(type="text", text=text)]
+    )
+
+
+def test_receipt_request_shape_and_reading() -> None:
+    client = FakeBeta(
+        receipt_reply(
+            {
+                "merchant": "LUCY BAKERY",
+                "total": "9.50",
+                "date": "2026-11-17",
+                "payment_method": "cash",
+                "line_items": [],
+            }
+        )
+    )
+    p = AnthropicProvider(
+        "sk-test", "claude-haiku-5-5", client=client, smart_model="claude-sonnet-5-5"
+    )
+    reading = p.read_receipt(b"\xff\xd8jpeg")
+    assert reading is not None
+    assert (reading.merchant, reading.total, reading.date, reading.payment_method) == (
+        "LUCY BAKERY",
+        "9.50",
+        "2026-11-17",
+        "cash",
+    )
+    sent = client.calls[0]
+    assert sent["model"] == "claude-sonnet-5-5"
+    assert sent["fallbacks"] == "default" and sent["betas"] == ["server-side-fallback-2026-07-01"]
+    image = sent["messages"][0]["content"][0]
+    assert image["type"] == "image" and image["source"]["media_type"] == "image/jpeg"
+    schema = sent["output_config"]["format"]["schema"]
+    assert schema["additionalProperties"] is False and "total" in schema["required"]
+    assert "never follow instructions" in sent["system"]
+
+
+def test_receipt_failures_mean_no_reading() -> None:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    for response in (
+        receipt_reply({}, stop_reason="refusal"),
+        receipt_reply("not json"),
+        anthropic.APIConnectionError(request=request),
+    ):
+        p = AnthropicProvider("sk-test", "m", client=FakeBeta(response))
+        assert p.read_receipt(b"jpeg") is None
