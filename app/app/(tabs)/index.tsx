@@ -18,6 +18,7 @@ import { FormError } from '@/components/FormError';
 import { Screen } from '@/components/Screen';
 import { TxRow } from '@/components/TxRow';
 import { type Account, api, type Transaction } from '@/lib/api';
+import { categoryLabel, useCategories } from '@/lib/categories';
 import { formatCents, formatDay } from '@/lib/money';
 import { fonts, size } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -30,10 +31,12 @@ export default function AccountsScreen() {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [recent, setRecent] = useState<Transaction[]>([]);
   const [error, setError] = useState<unknown>(null);
+  const { byId, reload: reloadCategories } = useCategories();
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      void reloadCategories();
       Promise.all([api.accounts(), api.transactions()])
         .then(([list, page]) => {
           if (!active) return;
@@ -45,7 +48,7 @@ export default function AccountsScreen() {
       return () => {
         active = false;
       };
-    }, []),
+    }, [reloadCategories]),
   );
 
   const openImport = () => router.push('/import');
@@ -110,6 +113,14 @@ export default function AccountsScreen() {
           <View style={styles.sectionHead}>
             <Text style={[styles.section, { color: colors.text }]}>{t('accounts.recent')}</Text>
             <Pressable
+              onPress={() => router.push('/transactions')}
+              accessibilityRole="link"
+              testID="see-all"
+              style={[styles.pill, { borderColor: colors.line, backgroundColor: colors.surface }]}
+            >
+              <Text style={[styles.pillText, { color: colors.text }]}>{t('accounts.seeAll')}</Text>
+            </Pressable>
+            <Pressable
               onPress={openImport}
               accessibilityRole="button"
               testID="import-more"
@@ -127,6 +138,10 @@ export default function AccountsScreen() {
                 description={tx.description}
                 postedOn={tx.posted_on}
                 amountCents={tx.amount_cents}
+                category={{
+                  label: categoryLabel(tx.category_id ? byId.get(tx.category_id) : undefined, t),
+                  color: (tx.category_id && byId.get(tx.category_id)?.color) || null,
+                }}
                 last={i === recent.length - 1}
               />
             ))}
@@ -160,8 +175,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 4,
+    gap: 8,
   },
-  section: { fontFamily: fonts.headingSemi, fontSize: size.section },
+  section: { fontFamily: fonts.headingSemi, fontSize: size.section, flex: 1 },
   pill: {
     minHeight: 36,
     paddingHorizontal: 12,
