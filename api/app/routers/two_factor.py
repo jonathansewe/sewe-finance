@@ -96,7 +96,9 @@ def totp_setup(
     user.totp_secret_enc = encryption.encrypt(secret.encode(), user.id.bytes)
     db.commit()
     uri = totp.provisioning_uri(secret, user.email)
-    qr_svg = segno.make(uri, error="m").svg_inline(scale=5, border=2)
+    # No class attributes: React Native's SvgXml passes them to the DOM on
+    # web, where React warns that `class` should be `className`.
+    qr_svg = segno.make(uri, error="m").svg_inline(scale=5, border=2, svgclass=None, lineclass=None)
     log.info("totp.setup_started")
     return TotpSetupResponse(secret=secret, otpauth_uri=uri, qr_svg=qr_svg)
 

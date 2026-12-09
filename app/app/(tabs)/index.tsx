@@ -1,58 +1,152 @@
 /**
- * Accounts tab (home). M1 shows the empty state from the design canvas;
- * real balances and transactions arrive with statement import in M3.
+ * Accounts tab (home): total balance, one tile per account, and the most
+ * recent transactions. Before any import it shows the empty state from the
+ * design canvas, whose "Import a statement" button opens the import flow.
+ *
+ * Data reloads every time the tab comes into focus, so the numbers are
+ * fresh right after an import.
  */
 
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { FormError } from '@/components/FormError';
 import { Screen } from '@/components/Screen';
+import { TxRow } from '@/components/TxRow';
+import { type Account, api, type Transaction } from '@/lib/api';
+import { formatCents, formatDay } from '@/lib/money';
 import { fonts, size } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
+const RECENT = 10;
+
 export default function AccountsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [recent, setRecent] = useState<Transaction[]>([]);
+  const [error, setError] = useState<unknown>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      Promise.all([api.accounts(), api.transactions()])
+        .then(([list, page]) => {
+          if (!active) return;
+          setAccounts(list);
+          setRecent(page.items.slice(0, RECENT));
+          setError(null);
+        })
+        .catch((e: unknown) => active && setError(e));
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  const openImport = () => router.push('/import');
+  const total = (accounts ?? []).reduce((sum, a) => sum + a.current_balance_cents, 0);
+  const hasData = (accounts ?? []).some((a) => a.transaction_count > 0);
+
   return (
     <Screen title={t('titles.accounts')}>
       <Card variant="hero">
         <Text style={[styles.small, { color: colors.heroSub }]}>{t('accounts.totalBalance')}</Text>
-        <Text style={[styles.big, { color: colors.heroText }]}>—</Text>
-      </Card>
-      <Card>
-        <Text style={[styles.cardTitle, { color: colors.text }]}>{t('accounts.emptyTitle')}</Text>
-        <Text style={[styles.body, { color: colors.muted }]}>{t('accounts.emptyBody')}</Text>
-        {/* Disabled until M3 builds the import flow. */}
-        <Pressable
-          disabled
-          accessibilityRole="button"
-          accessibilityState={{ disabled: true }}
-          style={[styles.primary, { backgroundColor: colors.accent, opacity: 0.5 }]}
-        >
-          <Text style={[styles.buttonText, { color: colors.onAccent }]}>
-            {t('accounts.importStatement')}
+        {accounts === null && !error ? (
+          <ActivityIndicator color={colors.heroText} />
+        ) : (
+          <Text testID="total-balance" style={[styles.big, { color: colors.heroText }]}>
+            {hasData ? formatCents(total, i18n.language) : '—'}
           </Text>
-        </Pressable>
-        <Pressable
-          disabled
-          accessibilityRole="button"
-          accessibilityState={{ disabled: true }}
-          style={[styles.secondary, { borderColor: colors.line }]}
-        >
-          <Text style={[styles.buttonText, { color: colors.muted }]}>{t('accounts.connectBank')}</Text>
-        </Pressable>
+        )}
+        {hasData ? (
+          <View style={styles.tiles}>
+            {(accounts ?? []).map((a) => (
+              <View key={a.id} style={[styles.tile, { backgroundColor: colors.heroTile }]}>
+                <Text numberOfLines={1} style={[styles.tileName, { color: colors.heroSub }]}>
+                  {a.nickname}
+                  {a.last4 ? ` ··${a.last4}` : ''}
+                </Text>
+                <Text style={[styles.tileAmount, { color: colors.heroText }]}>
+                  {formatCents(a.current_balance_cents, i18n.language)}
+                </Text>
+                <Text numberOfLines={1} style={[styles.tileNote, { color: colors.heroSub }]}>
+                  {a.balance_source === 'statement' && a.balance_as_of
+                    ? t('accounts.asOf', { date: formatDay(a.balance_as_of, i18n.language) })
+                    : t('accounts.fromTransactions')}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </Card>
+
+      <FormError error={error} />
+
+      {accounts !== null && !hasData ? (
+        <Card>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('accounts.emptyTitle')}</Text>
+          <Text style={[styles.body, { color: colors.muted }]}>{t('accounts.emptyBody')}</Text>
+          <Button label={t('accounts.importStatement')} onPress={openImport} testID="import-start" />
+          <Pressable
+            disabled
+            accessibilityRole="button"
+            accessibilityState={{ disabled: true }}
+            style={[styles.secondary, { borderColor: colors.line }]}
+          >
+            <Text style={[styles.buttonText, { color: colors.muted }]}>
+              {t('accounts.connectBank')}
+            </Text>
+          </Pressable>
+        </Card>
+      ) : null}
+
+      {hasData ? (
+        <>
+          <View style={styles.sectionHead}>
+            <Text style={[styles.section, { color: colors.text }]}>{t('accounts.recent')}</Text>
+            <Pressable
+              onPress={openImport}
+              accessibilityRole="button"
+              testID="import-more"
+              style={[styles.pill, { borderColor: colors.line, backgroundColor: colors.surface }]}
+            >
+              <Text style={[styles.pillText, { color: colors.text }]}>
+                {t('accounts.importShort')}
+              </Text>
+            </Pressable>
+          </View>
+          <Card style={styles.listCard}>
+            {recent.map((tx, i) => (
+              <TxRow
+                key={tx.id}
+                description={tx.description}
+                postedOn={tx.posted_on}
+                amountCents={tx.amount_cents}
+                last={i === recent.length - 1}
+              />
+            ))}
+          </Card>
+        </>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   small: { fontFamily: fonts.body, fontSize: size.small },
-  big: { fontFamily: fonts.heading, fontSize: 42 },
+  big: { fontFamily: fonts.heading, fontSize: size.bigNumber, letterSpacing: -0.5 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tile: { borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, minWidth: '31%', flexGrow: 1 },
+  tileName: { fontFamily: fonts.body, fontSize: 11 },
+  tileAmount: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  tileNote: { fontFamily: fonts.body, fontSize: 10 },
   cardTitle: { fontFamily: fonts.heading, fontSize: 20 },
   body: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21 },
-  primary: { height: 50, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   secondary: {
     height: 50,
     borderRadius: 999,
@@ -61,4 +155,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: { fontFamily: fonts.bodyBold, fontSize: size.body },
+  sectionHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  section: { fontFamily: fonts.headingSemi, fontSize: size.section },
+  pill: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    justifyContent: 'center',
+  },
+  pillText: { fontFamily: fonts.bodySemi, fontSize: size.small },
+  listCard: { padding: 0, gap: 0, overflow: 'hidden' },
 });

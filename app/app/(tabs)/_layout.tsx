@@ -26,6 +26,10 @@ export default function TabsLayout() {
       <Tabs.Screen name="receipt" />
       <Tabs.Screen name="chat" />
       <Tabs.Screen name="settings" />
+      {/* Opened from Accounts, not a tab. IslandNav draws only its five
+          known tabs, so this route never gets a button. Not `href: null`:
+          in this Expo Router version that redirects away from the route. */}
+      <Tabs.Screen name="import" />
     </Tabs>
   );
 }

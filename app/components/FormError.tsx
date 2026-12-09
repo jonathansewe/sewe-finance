@@ -28,7 +28,11 @@ export function FormError({ error }: { error: unknown }) {
       accessibilityLiveRegion="polite"
       style={[styles.text, { color: colors.danger }]}
     >
-      {t(errorKey(error), { defaultValue: t('errors.unknown') })}
+      {t(errorKey(error), {
+        defaultValue: t('errors.unknown'),
+        // e.g. {{row}} in "Row {{row}} couldn't be read" (statement imports).
+        ...(error instanceof ApiError ? error.details : {}),
+      })}
     </Text>
   );
 }

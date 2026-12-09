@@ -40,13 +40,21 @@ export const error = (status: number, code: string): Reply => ({
   json: { error: { code, message: code } },
 });
 
+/** Multipart uploads: record field names → text (or the file's name). */
+function formFields(body: unknown): Record<string, unknown> | undefined {
+  if (!(body instanceof FormData)) return undefined;
+  return Object.fromEntries(
+    [...body.entries()].map(([key, value]) => [key, typeof value === 'string' ? value : value.name]),
+  );
+}
+
 export function installFakeApi(routes: Record<string, Route>): Call[] {
   const calls: Call[] = [];
   global.fetch = jest.fn(async (url: string | URL | Request, init: RequestInit = {}) => {
     const call: Call = {
       method: init.method ?? 'GET',
       path: String(url).replace(API_URL, ''),
-      body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+      body: typeof init.body === 'string' ? JSON.parse(init.body) : formFields(init.body),
       headers: (init.headers ?? {}) as Record<string, string>,
       credentials: init.credentials,
     };

@@ -121,7 +121,7 @@ for statements, `expo-secure-store` for tokens on device.
 
 **Backend:** Python 3.12, FastAPI, SQLAlchemy 2 + Alembic migrations,
 Pydantic v2, `pytest`, `argon2-cffi`, `pyotp`, `webauthn` (py_webauthn),
-`ofxparse`, `google-re2`, `boto3` (R2), `resend` (email, behind
+an in-house OFX reader (D-59), `google-re2`, `boto3` (R2), `resend` (email, behind
 `services/email.py`) `[D-25]`, the official `anthropic` SDK.
 
 **AI models:** set through env vars, never hard-coded.
@@ -543,7 +543,7 @@ Realistic range: **5 to 7 weeks.** M2 (auth) is still the biggest schedule risk.
 ### 11.1 Tests
 
 - Backend: `pytest` with a throwaway Postgres; ≥ 80% coverage on `services/` and `security/`. Every AI call is mocked with recorded fixtures (except the manual M7 eval). R2 mocked (`moto`). Email uses the console sender.
-- Frontend: Jest + React Native Testing Library; one Playwright smoke test on the web build (added in M3: sign up, import fixture CSV, see the Reports total).
+- Frontend: Jest + React Native Testing Library; one Playwright smoke test on the web build (added in M5, when the Reports total exists: sign up, import fixture CSV, see the Reports total; D-56).
 - Fixtures use invented merchants, amounts and names. Never commit a real statement.
 
 ### 11.2 CI (GitHub Actions, every push and pull request)

@@ -10,6 +10,7 @@ dependencies = [
     "psycopg[binary]>=3.3.8",
     "pydantic-settings>=2.16.2",
     "pyjwt>=2.15.1",
+    "python-multipart>=0.0.34",
     "resend>=2.53.2",
     "segno>=1.6.6",
     "sqlalchemy>=2",

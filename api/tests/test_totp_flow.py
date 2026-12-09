@@ -45,6 +45,7 @@ def test_setup_returns_secret_qr_and_uri(client: TestClient, outbox: Outbox) -> 
     assert r.status_code == 200
     assert body["otpauth_uri"].startswith("otpauth://totp/SEWE%20Finance:jo%40example.com?")
     assert body["qr_svg"].startswith("<svg")
+    assert "class=" not in body["qr_svg"]  # React on web warns about `class`
 
 
 def test_secret_is_encrypted_at_rest(client: TestClient, outbox: Outbox) -> None:
