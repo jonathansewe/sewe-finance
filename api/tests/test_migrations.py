@@ -20,7 +20,7 @@ def test_upgrade_head_reaches_latest_revision() -> None:
     command.upgrade(config, "head")
     with create_engine(TEST_DATABASE_URL).connect() as conn:
         version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert version == "0005"
+    assert version == "0006"
 
 
 def test_models_and_migrations_agree() -> None:

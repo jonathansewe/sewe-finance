@@ -146,6 +146,33 @@ def totals(rows: Sequence[Row]) -> Totals:
 
 
 @dataclass(frozen=True)
+class TrendPoint:
+    start: date
+    end: date
+    spent_cents: int
+    income_cents: int
+
+
+def trend(
+    db: Session,
+    user_id: uuid.UUID,
+    period: Period,
+    on: date,
+    count: int,
+    filters: Filters | None = None,
+) -> list[TrendPoint]:
+    """Spent and income for the `count` periods ending with the one containing `on`.
+
+    Shared by the Reports screen and the AI chat, so their trends can't differ.
+    """
+    points = []
+    for start, end in previous_periods(period, on, count):
+        t = totals(load_rows(db, user_id, start, end, filters))
+        points.append(TrendPoint(start, end, t.spent_cents, t.income_cents))
+    return points
+
+
+@dataclass(frozen=True)
 class CategoryTotal:
     category_id: uuid.UUID | None
     spent_cents: int
