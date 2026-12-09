@@ -4,7 +4,7 @@ A personal-finance app that reads your bank statements, sorts every
 transaction with rules and AI, and answers questions about your money.
 Read-only: it never moves money.
 
-**Status:** milestone M5 (reports) of 9. See [`docs/SPEC.md`](docs/SPEC.md) for
+**Status:** milestone M6 (receipts) of 9. See [`docs/SPEC.md`](docs/SPEC.md) for
 the full plan and [`LEARN.md`](LEARN.md) for a plain-English tour of the code.
 
 ```
@@ -55,6 +55,14 @@ Auth settings (secrets, email, passkeys, proxy) are listed in
 `.env.example`. The defaults work locally; production refuses to start
 with them (`api/app/config.py`).
 
+### Scanning a receipt locally
+
+Open the Receipt tab, choose a photo (`api/tests/fixtures/receipt.jpg` is an
+invented one). Without `ANTHROPIC_API_KEY` the AI step is skipped, so the
+fields come back empty and you type them; with a key they arrive filled.
+Without the four `R2_*` settings, photos are kept in memory and vanish when
+the API restarts. Both are in `.env.example`.
+
 ## Tests
 
 API (needs the database from `docker compose up`):
@@ -72,14 +80,14 @@ cd app && npm test
 Exercises (reference solutions, as CI runs them):
 
 ```bash
-cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5
+cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 ../exercises/M6
 cd app && SOLUTION=reference npx jest --selectProjects exercises
 ```
 
 End-to-end smoke test (API and web app running; see `.github/workflows/ci.yml` for the exact setup):
 
 ```bash
-cd app && API_LOG=/path/to/api.log FIXTURE=../api/tests/fixtures/report_fixture.csv EXPECT_SPENT='$130.11' REPORT_MONTH='October 2026' npm run e2e
+cd app && API_LOG=/path/to/api.log FIXTURE=../api/tests/fixtures/report_fixture.csv RECEIPT_PHOTO=../api/tests/fixtures/receipt.jpg EXPECT_SPENT='$130.11' REPORT_MONTH='October 2026' npm run e2e
 ```
 
 CI runs all of it, plus lint and type checks, on every push (`.github/workflows/ci.yml`).

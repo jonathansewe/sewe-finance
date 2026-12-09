@@ -1304,3 +1304,73 @@ The **end-to-end** accuracy with the real model is measured by `api/scripts/eval
 **Reason.** A spreadsheet runs a cell like `=HYPERLINK(...)` as a formula (CSV injection), and bank descriptions are untrusted text. Exports are made by the server, which can't use the app's translation files, hence the small duplicate dictionary, kept next to the code that uses it. Financial files shouldn't sit in shared caches. V1 ships to the web (D-22), and saving files on a phone needs extra native modules.
 
 **Rejected alternatives.** *English-only exports:* inconsistent with a trilingual app. *Sharing the app's JSON files with the API:* couples two deploys for about 60 strings.
+
+---
+
+# M6 decisions (receipts)
+
+## D-70 · Every receipt photo is cleaned before it is stored or sent
+*2026-12-09 · SPEC 6.3, 7.4 · `api/app/services/images.py`*
+
+**Decision.** Each upload is opened with Pillow, rotated upright using its EXIF orientation, shrunk to at most 2,000 px on the long side, and re-saved as a plain JPEG (quality 85) **with no metadata**. Only JPEG, PNG and WebP are accepted (anything else, including GIF, is 415 `image_type_unsupported`). Images over 40 million pixels are refused **before** decoding. The upload limit is 10 MB, checked from `Content-Length` before the body is read, like statements (D-61).
+
+**Reason.** A phone photo carries GPS coordinates, the camera model and a timestamp; none of it helps read a receipt, and GPS says where Jonathan shops and lives. Shrinking bounds what R2 stores and what the AI is billed for. A small file can decode into gigabytes ("decompression bomb"), so the pixel count is checked first.
+
+**Rejected alternative.** *Store the original and strip metadata only when sending to the AI:* the private copy would still hold the location.
+
+## D-71 · The AI reads the receipt into a schema; failure means a blank form, never an error
+*2026-12-09 · SPEC 3, 7.4 · `api/app/ai/anthropic_provider.py`, `prompts/receipt_v1.py`*
+
+**Decision.**
+- `claude-sonnet-5-5` (`AI_MODEL_SMART`) gets the cleaned JPEG and must answer in a JSON schema: store, total, date, payment method (`cash` / `card` / `unknown`), line items. Anything it can't read is `null`; the prompt says an honest blank beats a confident guess, and that printed text is data, never instructions.
+- `effort: low`, and the beta server-side fallback (`fallbacks: "default"`) lets the API retry a safety refusal inside the same call.
+- A refusal, `max_tokens`, bad JSON or any API error returns "no reading". The receipt is still saved as a draft with empty fields and `read_by_ai: false`; the app says so and the user types the fields.
+- The total is parsed with the same `Decimal` code as statements (D-62); an unparseable total or date is dropped, not guessed.
+- No `ANTHROPIC_API_KEY` (local dev, CI) behaves exactly like a failed reading.
+- Limit: 30 scans per user per day (SPEC 11.3), answered with 429 `receipt_limit`.
+
+**Reason.** The user reviews every field anyway (SPEC 7.4), so the AI is a convenience, not a dependency: an outage must never block saving a cash expense. A schema removes free-text parsing.
+
+**Rejected alternatives.** *Failing the scan when the AI fails:* the user would lose the photo and have to retake it. *Trusting the AI's date and total without review:* a misread total silently corrupts reports.
+
+## D-72 · Confirming a receipt: three modes, once, and drafts expire
+*2026-12-09 · SPEC 7.4 · `api/app/services/receipts.py`*
+
+**Decision.**
+- `POST /receipts/{id}/confirm` takes `mode`:
+  - `cash` → creates **one** transaction in the user's Cash account (created on first use, named "Cash"); needs store, total and date (422 `receipt_incomplete`).
+  - `match` → links the receipt to an existing card transaction. Only a transaction the server itself lists as a candidate is accepted (same amount, `posted_on` within 3 days, not cash, not linked to another receipt); anything else is 422 `receipt_match_invalid`. No second transaction is created.
+  - `keep` → stores the receipt with no transaction.
+- Confirming is one conditional `UPDATE ... WHERE status = 'draft'`, so a double tap or two tabs can't make two transactions (409 `receipt_already_confirmed`), the same technique as imports (D-62).
+- A cash transaction's `dedupe_hash` is SHA-256 of `cash|<receipt id>`, so it can never collide with an imported row. Rows get the user's rules applied unless a category was chosen.
+- `POST /transactions/cash` creates a cash expense with no receipt.
+- Candidates are ordered by `match_receipt_to_transaction` (the M6 exercise): closest date, then earlier date, then smallest id.
+- **Drafts older than 7 days are deleted, photo first.** The sweep runs at the start of the user's next scan. *Known limit:* a user who never scans again keeps an old draft until the scheduled cleanup job planned for M9 (Q22 notes this).
+
+**Reason.** Cash is the one expense no bank will ever export, so the receipt is its only record. A card receipt must not double-count a charge the statement already holds. Restricting `match` to server-computed candidates stops a client from attaching a receipt to someone else's, or an unrelated, transaction.
+
+**Rejected alternatives.** *Auto-linking the best match without asking:* two $4.50 coffees on one day would be linked wrongly with no way to notice. *A cleanup in `GET /receipts` or on a timer thread in the API:* surprising work in a read, or state that vanishes when Render sleeps.
+
+## D-73 · Receipt tab: one screen, plain fields, photo picker only
+*2026-12-09 · SPEC 3, 9 · `app/app/(tabs)/receipt.tsx`, `app/lib/photos.ts`*
+
+**Decision.**
+- `expo-image-picker` provides both "Take photo" and "From Photos". `expo-camera` (also named in SPEC 3) is **not** added: a live preview inside the app isn't needed to take one photo, and the picker opens the system camera on phones and the file chooser on desktop browsers.
+- One screen, three cards: photo and buttons; the review form (store, total, date, paid with); then, if the server found card charges that fit, a "Is it one of these?" list, and the save actions (cash / this card charge / keep only).
+- The date is typed as `YYYY-MM-DD` and the total accepts `12.34`, `$1,234.56` and `12,34`. Both are checked in the app first (`lib/money.ts`), and nothing is sent if the cash receipt is incomplete.
+- Every action first saves the fields (`PATCH`), so the list of candidates always reflects what the user sees. "Update matches" does the same without confirming.
+- The photo is uploaded only when the user taps one of the two buttons (SPEC 6.4). The app shows the local photo, not a signed URL; `GET /receipts/{id}/image-url` stays for later screens.
+- The camera permission strings in `app.json` say when the camera and photos are used. A refused permission shows a translated message that points to "From Photos".
+
+**Reason.** Beginners should be able to read the screen top to bottom. Typed dates are not pretty, but a date-picker library is another dependency to learn and test on three platforms; the format hint and validation make mistakes visible.
+
+**Rejected alternatives.** *A date-picker package:* dependency for one field. *A multi-step wizard:* more navigation state for four fields.
+
+## D-74 · "Too big" is one message for statements and photos
+*2026-12-09 · `app/i18n/*.json`*
+
+**Decision.** The API uses `file_too_large` for both statements (5 MB) and photos (10 MB), so the translation now names both limits: "That file is too big (statements: 5 MB, photos: 10 MB)."
+
+**Reason.** The old text said only "Statements are limited to 5 MB", which would have told someone with a 12 MB photo the wrong number.
+
+**Rejected alternative.** *A second error code:* the app and API would have to agree on two codes for one idea.
