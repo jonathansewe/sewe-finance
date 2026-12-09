@@ -12,13 +12,13 @@ the AI is down. The SDK already retries 429/5xx twice.
 import base64
 import json
 import logging
-from typing import Any
+from typing import Any, cast
 
 import anthropic
 from anthropic.types import TextBlock
 
 from app.ai.prompts import categorize_v1, receipt_v1
-from app.ai.provider import AiItem, ReceiptReading
+from app.ai.provider import AiItem, ChatStep, ReceiptReading, ToolCall
 
 log = logging.getLogger("sewe.ai")
 
@@ -83,6 +83,11 @@ class AnthropicProvider:
 
     def read_receipt(self, jpeg: bytes) -> ReceiptReading | None:
         return read_receipt(self, jpeg)
+
+    def chat_step(
+        self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> ChatStep | None:
+        return chat_step(self, system, messages, tools)
 
     def _ask(self, payload: str, categories: list[str]) -> list[dict[str, str]] | None:
         try:
@@ -202,3 +207,41 @@ def read_receipt(provider: AnthropicProvider, jpeg: bytes) -> ReceiptReading | N
     except (ValueError, KeyError, TypeError, AttributeError):
         log.warning("ai_receipt_unusable")
         return None
+
+
+def chat_step(
+    provider: AnthropicProvider,
+    system: str,
+    messages: list[dict[str, Any]],
+    tools: list[dict[str, Any]],
+) -> ChatStep | None:
+    """One call to AI_MODEL_SMART with the report tools.
+
+    `tool_choice` is `auto`: Sonnet 5.5 rejects forced tool use with a 400
+    (D-21), so services/chat.py checks for a missing tool call and retries.
+    Errors and refusals return None; the chat then says the AI is unavailable.
+    """
+    try:
+        response = provider.client.messages.create(
+            model=provider.smart_model,
+            max_tokens=2048,
+            system=system,
+            messages=cast(Any, messages),  # plain dicts: the SDK's TypedDicts are stricter
+            tools=cast(Any, tools),
+            tool_choice={"type": "auto"},
+            output_config={"effort": "low"},
+        )
+    except anthropic.APIError as exc:
+        log.warning("ai_chat_error", extra={"error": type(exc).__name__})
+        return None
+    if response.stop_reason in ("refusal", "max_tokens"):
+        log.warning("ai_chat_stopped", extra={"stop_reason": response.stop_reason})
+        return None
+    content = [block.model_dump(exclude_none=True) for block in response.content]
+    text = "".join(b["text"] for b in content if b.get("type") == "text")
+    calls = [
+        ToolCall(b["id"], b["name"], b.get("input", {}))
+        for b in content
+        if b.get("type") == "tool_use"
+    ]
+    return ChatStep(text=text, tool_calls=calls, content=content)

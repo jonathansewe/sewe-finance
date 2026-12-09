@@ -17,7 +17,7 @@ type Call = {
   headers: Record<string, string>;
   credentials?: RequestCredentials;
 };
-type Reply = { status: number; json?: unknown };
+type Reply = { status: number; json?: unknown; text?: string };
 type Route = Reply | ((call: Call) => Reply);
 
 export const tokens = (access = 'access-1', refresh = 'sid.refresh-1'): TokenResponse => ({
@@ -65,6 +65,8 @@ export function installFakeApi(routes: Record<string, Route>): Call[] {
       ok: reply.status < 400,
       status: reply.status,
       json: async () => reply.json,
+      // No `body`: the app falls back to reading the whole stream as text.
+      text: async () => reply.text ?? JSON.stringify(reply.json),
     } as Response;
   }) as typeof fetch;
   return calls;

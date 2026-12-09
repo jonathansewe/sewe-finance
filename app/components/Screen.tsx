@@ -6,7 +6,7 @@
  * (SPEC 9), so V1 looks like a phone app on a laptop too.
  */
 
-import type { ReactNode } from 'react';
+import { type ComponentRef, type ReactNode, useRef } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,7 +15,15 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { Header } from './Header';
 
-export function Screen({ title, children }: { title: string; children: ReactNode }) {
+type Props = {
+  title: string;
+  children: ReactNode;
+  /** Keep the newest content in view as it grows (the chat). */
+  stickToBottom?: boolean;
+};
+
+export function Screen({ title, children, stickToBottom }: Props) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const wide = width > layout.wideBreakpoint;
@@ -23,7 +31,13 @@ export function Screen({ title, children }: { title: string; children: ReactNode
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.bg }]}>
       <View style={[styles.column, wide && styles.wideColumn]}>
         <Header title={title} />
-        <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+        <ScrollView
+          ref={scroll}
+          contentContainerStyle={styles.content}
+          onContentSizeChange={stickToBottom ? () => scroll.current?.scrollToEnd?.() : undefined}
+        >
+          {children}
+        </ScrollView>
       </View>
     </SafeAreaView>
   );

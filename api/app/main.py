@@ -16,6 +16,7 @@ from app.routers import (
     accounts,
     auth,
     categories,
+    chat,
     health,
     imports,
     me,
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
         categories,
         reports,
         receipts,
+        chat,
     )
     for module in routers:
         app.include_router(module.router, prefix=API_PREFIX)

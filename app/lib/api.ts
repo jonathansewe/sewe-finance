@@ -12,6 +12,7 @@
  *   /api/v1/auth/refresh, so it is never sent anywhere else.
  */
 
+import { parseSse } from './sse';
 import {
   clearTokens,
   getAccessToken,
@@ -187,6 +188,21 @@ export type ReceiptConfirm = {
   category_id?: string | null;
 };
 
+// --- Chat (M7) ---
+export type ChatMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string; // empty for an "unverified" assistant turn
+  status: 'ok' | 'unverified';
+  created_at: string;
+};
+export type ChatEvent =
+  | { type: 'tool'; name: string }
+  | { type: 'answer'; text: string }
+  | { type: 'unverified' }
+  | { type: 'error'; code: string }
+  | { type: 'done' };
+
 /** A picked file: a web File/Blob, or a native file URI. */
 export type UploadFile = { name: string; blob?: Blob; uri?: string; type?: string };
 
@@ -255,6 +271,39 @@ export async function download(path: string): Promise<Blob> {
   if (response.status === 401 && (await refreshSession())) response = await send(path, {}, true);
   if (!response.ok) await parse<never>(response); // throws the API's ApiError
   return response.blob();
+}
+
+/**
+ * POST a question and call `onEvent` for each server-sent event as it arrives.
+ * Where the platform can't stream a response body, the whole stream is read at
+ * the end instead; the events are the same, only later.
+ */
+export async function streamChat(
+  message: string,
+  onEvent: (event: ChatEvent) => void,
+): Promise<void> {
+  const options: RequestOptions = { method: 'POST', body: { message } };
+  let response = await send('/chat', options, true);
+  if (response.status === 401 && (await refreshSession())) {
+    response = await send('/chat', options, true);
+  }
+  if (!response.ok) await parse<never>(response); // throws the API's ApiError (e.g. chat_limit)
+  let buffer = '';
+  const reader = response.body?.getReader?.();
+  if (reader) {
+    const decoder = new TextDecoder();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parsed = parseSse<ChatEvent>(buffer);
+      buffer = parsed.rest;
+      parsed.events.forEach(onEvent);
+    }
+  } else {
+    buffer = await response.text();
+  }
+  parseSse<ChatEvent>(`${buffer}\n\n`).events.forEach(onEvent);
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -405,4 +454,8 @@ export const api = {
       method: 'POST',
       body,
     }),
+
+  // --- Chat (M7) ---
+  chatHistory: () => request<{ items: ChatMessage[] }>('/chat/history'),
+  clearChat: () => request<void>('/chat/history', { method: 'DELETE' }),
 };

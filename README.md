@@ -4,7 +4,7 @@ A personal-finance app that reads your bank statements, sorts every
 transaction with rules and AI, and answers questions about your money.
 Read-only: it never moves money.
 
-**Status:** milestone M6 (receipts) of 9. See [`docs/SPEC.md`](docs/SPEC.md) for
+**Status:** milestone M7 (AI chat) of 9. See [`docs/SPEC.md`](docs/SPEC.md) for
 the full plan and [`LEARN.md`](LEARN.md) for a plain-English tour of the code.
 
 ```
@@ -63,6 +63,13 @@ fields come back empty and you type them; with a key they arrive filled.
 Without the four `R2_*` settings, photos are kept in memory and vanish when
 the API restarts. Both are in `.env.example`.
 
+### Asking the chat
+
+The AI Chat tab needs `ANTHROPIC_API_KEY` (see `.env.example`). Without it,
+the tab says the AI isn't available and nothing is saved. Chat answers use
+the same numbers as the Reports tab, and a daily limit of 50 questions
+applies. `api/scripts/eval_chat.py` is the live check (see LEARN.md, M7).
+
 ## Tests
 
 API (needs the database from `docker compose up`):
@@ -80,7 +87,7 @@ cd app && npm test
 Exercises (reference solutions, as CI runs them):
 
 ```bash
-cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 ../exercises/M6
+cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 ../exercises/M6 ../exercises/M7
 cd app && SOLUTION=reference npx jest --selectProjects exercises
 ```
 

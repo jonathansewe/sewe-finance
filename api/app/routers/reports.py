@@ -101,12 +101,9 @@ def trend(
 ) -> TrendOut:
     if count not in (6, 12):
         raise ApiError(422, "validation_error", "Invalid fields: count")
-    points = []
-    for start, end in svc.previous_periods(q.period, q.on, count):
-        t = svc.totals(svc.load_rows(db, user.id, start, end, q.filters))
-        points.append(
-            TrendPoint(start=start, end=end, spent_cents=t.spent_cents, income_cents=t.income_cents)
-        )
+    points = [
+        TrendPoint(**p.__dict__) for p in svc.trend(db, user.id, q.period, q.on, count, q.filters)
+    ]
     return TrendOut(items=points)
 
 
