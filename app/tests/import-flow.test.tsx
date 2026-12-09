@@ -46,9 +46,9 @@ const PREVIEW: PreviewReady = {
   already_imported_on: null,
   detected_last4: null,
   rows: [
-    { posted_on: '2026-10-03', description: 'MTA*NYCT PAYGO', amount_cents: -290, is_duplicate: true },
-    { posted_on: '2026-10-03', description: 'MTA*NYCT PAYGO', amount_cents: -290, is_duplicate: false },
-    { posted_on: '2026-10-05', description: 'PAYROLL', amount_cents: 124000, is_duplicate: false },
+    { posted_on: '2026-10-03', description: 'MTA*NYCT PAYGO', amount_cents: -290, is_duplicate: true, category_id: null },
+    { posted_on: '2026-10-03', description: 'MTA*NYCT PAYGO', amount_cents: -290, is_duplicate: false, category_id: null },
+    { posted_on: '2026-10-05', description: 'PAYROLL', amount_cents: 124000, is_duplicate: false, category_id: null },
   ],
 };
 

@@ -31,6 +31,7 @@ import {
   type PreviewReady,
   type UploadFile,
 } from '@/lib/api';
+import { categoryLabel, useCategories } from '@/lib/categories';
 import { FileTooLargeError, pickStatement } from '@/lib/files';
 import { formatDay } from '@/lib/money';
 import { fonts, size } from '@/theme/tokens';
@@ -58,6 +59,7 @@ export default function ImportScreen() {
   const [result, setResult] = useState<ImportResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const { byId, reload: reloadCategories } = useCategories();
 
   const resetPreview = useCallback(() => {
     setPreview(null);
@@ -72,6 +74,7 @@ export default function ImportScreen() {
     useCallback(() => {
       let active = true;
       resetPreview();
+      void reloadCategories();
       setResult(null);
       setFile(null);
       setNewName('');
@@ -86,7 +89,7 @@ export default function ImportScreen() {
       return () => {
         active = false;
       };
-    }, [resetPreview]),
+    }, [resetPreview, reloadCategories]),
   );
 
   async function choose() {
@@ -353,6 +356,10 @@ export default function ImportScreen() {
                 postedOn={row.posted_on}
                 amountCents={row.amount_cents}
                 badge={row.is_duplicate ? t('import.duplicate') : undefined}
+                category={{
+                  label: categoryLabel(row.category_id ? byId.get(row.category_id) : undefined, t),
+                  color: (row.category_id && byId.get(row.category_id)?.color) || null,
+                }}
                 last={i === preview.rows.length - 1}
               />
             ))}

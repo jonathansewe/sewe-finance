@@ -74,6 +74,7 @@ export type PreviewRow = {
   description: string;
   amount_cents: number;
   is_duplicate: boolean;
+  category_id: string | null;
 };
 export type PreviewReady = {
   status: 'ready';
@@ -116,7 +117,18 @@ export type Transaction = {
   description: string;
   amount_cents: number;
   is_cash: boolean;
+  category_id: string | null; // null = Uncategorized
+  category_source: 'rule' | 'ai' | 'user' | null;
 };
+export type Category = {
+  id: string;
+  builtin: boolean;
+  key: string | null; // built-ins: translated with t(`categories.${key}`)
+  name: string | null; // custom: the user's own text
+  kind: 'expense' | 'income' | 'transfer';
+  color: string;
+};
+export type RuleSuggestion = { match_type: 'contains'; pattern: string; matching_count: number };
 export type TransactionPage = { items: Transaction[]; page: number; has_more: boolean };
 /** A picked file: a web File/Blob, or a native file URI. */
 export type UploadFile = { name: string; blob?: Blob; uri?: string; type?: string };
@@ -259,9 +271,10 @@ export const api = {
   accounts: () => request<Account[]>('/accounts'),
   createAccount: (nickname: string, type: AccountType) =>
     request<Account>('/accounts', { method: 'POST', body: { nickname, type } }),
-  transactions: (params: { page?: number; account?: string } = {}) => {
+  transactions: (params: { page?: number; account?: string; category?: string } = {}) => {
     const query = new URLSearchParams({ page: String(params.page ?? 1) });
     if (params.account) query.set('account', params.account);
+    if (params.category) query.set('category', params.category);
     return request<TransactionPage>(`/transactions?${query.toString()}`);
   },
   previewImport: (file: UploadFile, accountId: string, mapping?: CsvMapping) => {
@@ -278,4 +291,24 @@ export const api = {
   },
   confirmImport: (importId: string) =>
     request<ImportResult>(`/imports/${importId}/confirm`, { method: 'POST' }),
+
+  // --- Categories (M4) ---
+  categories: () => request<Category[]>('/categories'),
+  createCategory: (name: string, kind: Category['kind'] = 'expense') =>
+    request<Category>('/categories', { method: 'POST', body: { name, kind } }),
+  setCategory: (transactionId: string, categoryId: string | null) =>
+    request<{ transaction: Transaction; rule_suggestion: RuleSuggestion | null }>(
+      `/transactions/${transactionId}`,
+      { method: 'PATCH', body: { category_id: categoryId } },
+    ),
+  bulkCategorize: (transactionIds: string[], categoryId: string | null) =>
+    request<{ updated: number }>('/transactions/bulk-categorize', {
+      method: 'POST',
+      body: { transaction_ids: transactionIds, category_id: categoryId },
+    }),
+  createRule: (pattern: string, categoryId: string) =>
+    request<{ recategorized: number }>('/category-rules', {
+      method: 'POST',
+      body: { match_type: 'contains', pattern, category_id: categoryId },
+    }),
 };
