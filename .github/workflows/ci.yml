@@ -45,7 +45,7 @@ jobs:
       # Python exercises against their reference solutions (SPEC 12.2).
       # Inside this job on purpose: branch protection requires these 4 job
       # names, so no new job is added.
-      - run: SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 -q -p no:cacheprovider
+      - run: SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 -q -p no:cacheprovider
 
   api-image:
     name: API Docker image builds
