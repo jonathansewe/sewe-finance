@@ -147,7 +147,9 @@
     "receipt_match_invalid": "That card charge no longer matches. Tap Update matches.",
     "receipt_already_confirmed": "This receipt was already saved.",
     "receipt_not_found": "That receipt isn't there anymore.",
-    "camera_denied": "SEWE can't use the camera. Allow it in your settings, or choose From Photos."
+    "camera_denied": "SEWE can't use the camera. Allow it in your settings, or choose From Photos.",
+    "ai_unavailable": "The AI isn't available right now. Try again in a moment, or use the Reports tab.",
+    "chat_limit": "That's the limit of 50 questions per day. Try again tomorrow."
   },
   "import": {
     "title": "Import a statement",
@@ -274,5 +276,30 @@
     "done_match": "Linked the receipt to your card charge.",
     "done_keep": "The receipt is saved. No expense was added.",
     "another": "Scan another receipt"
+  },
+  "chat": {
+    "emptyTitle": "Ask about your money",
+    "emptyBody": "I answer from your own transactions, using the same numbers as the Reports tab. I can't change anything.",
+    "thinking": "Thinking…",
+    "tool": {
+      "get_period_summary": "Adding up the period…",
+      "get_spending_by_category": "Looking at your categories…",
+      "get_trend": "Comparing periods…",
+      "get_top_merchants": "Finding your top merchants…",
+      "get_subscriptions": "Checking your subscriptions…",
+      "get_category_list": "Reading your categories…"
+    },
+    "suggest": {
+      "spentThisMonth": "How much did I spend this month?",
+      "topMerchants": "Where do I spend the most?",
+      "subscriptions": "What subscriptions do I have?",
+      "trend": "How is my spending trending?"
+    },
+    "unverified": "I couldn't verify that number. Please check the Reports screen.",
+    "openReports": "Open Reports",
+    "inputLabel": "Your question",
+    "send": "Send",
+    "clear": "Clear conversation",
+    "notice": "Educational information only, not financial advice. SEWE sends the AI only report totals and masked merchant names."
   }
 }

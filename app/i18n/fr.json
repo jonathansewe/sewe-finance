@@ -147,7 +147,9 @@
     "receipt_match_invalid": "Ce paiement par carte ne correspond plus. Touchez Actualiser les correspondances.",
     "receipt_already_confirmed": "Ce reçu est déjà enregistré.",
     "receipt_not_found": "Ce reçu n'existe plus.",
-    "camera_denied": "SEWE ne peut pas utiliser l'appareil photo. Autorisez-le dans les réglages, ou choisissez Depuis la photothèque."
+    "camera_denied": "SEWE ne peut pas utiliser l'appareil photo. Autorisez-le dans les réglages, ou choisissez Depuis la photothèque.",
+    "ai_unavailable": "L'IA n'est pas disponible pour le moment. Réessayez dans un instant, ou utilisez l'onglet Rapports.",
+    "chat_limit": "Limite atteinte : 50 questions par jour. Réessayez demain."
   },
   "import": {
     "title": "Importer un relevé",
@@ -274,5 +276,30 @@
     "done_match": "Le reçu est lié à votre paiement par carte.",
     "done_keep": "Le reçu est enregistré. Aucune dépense n'a été ajoutée.",
     "another": "Scanner un autre reçu"
+  },
+  "chat": {
+    "emptyTitle": "Posez une question sur votre argent",
+    "emptyBody": "Je réponds à partir de vos propres transactions, avec les mêmes chiffres que l'onglet Rapports. Je ne peux rien modifier.",
+    "thinking": "Réflexion…",
+    "tool": {
+      "get_period_summary": "Calcul de la période…",
+      "get_spending_by_category": "Examen de vos catégories…",
+      "get_trend": "Comparaison des périodes…",
+      "get_top_merchants": "Recherche de vos principaux marchands…",
+      "get_subscriptions": "Vérification de vos abonnements…",
+      "get_category_list": "Lecture de vos catégories…"
+    },
+    "suggest": {
+      "spentThisMonth": "Combien ai-je dépensé ce mois-ci ?",
+      "topMerchants": "Où dépensé-je le plus ?",
+      "subscriptions": "Quels abonnements ai-je ?",
+      "trend": "Comment évoluent mes dépenses ?"
+    },
+    "unverified": "Je n'ai pas pu vérifier ce chiffre. Consultez l'écran Rapports.",
+    "openReports": "Ouvrir Rapports",
+    "inputLabel": "Votre question",
+    "send": "Envoyer",
+    "clear": "Effacer la conversation",
+    "notice": "Informations éducatives uniquement, pas un conseil financier. SEWE n'envoie à l'IA que des totaux de rapport et des noms de marchands masqués."
   }
 }
