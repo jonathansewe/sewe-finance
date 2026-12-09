@@ -45,7 +45,7 @@ jobs:
       # Python exercises against their reference solutions (SPEC 12.2).
       # Inside this job on purpose: branch protection requires these 4 job
       # names, so no new job is added.
-      - run: SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 -q -p no:cacheprovider
+      - run: SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 ../exercises/M6 -q -p no:cacheprovider
 
   api-image:
     name: API Docker image builds
@@ -129,11 +129,12 @@ jobs:
           npx expo export --platform web
           nohup node e2e/serve.mjs > "$RUNNER_TEMP/web.log" 2>&1 &
           until curl -sf http://localhost:8081 > /dev/null; do sleep 1; done
-      - name: Sign up, import, check the Reports total, export CSV
+      - name: Sign up, import, check the Reports total, export CSV, save a receipt
         working-directory: app
         env:
           API_LOG: ${{ runner.temp }}/api.log
           FIXTURE: ${{ github.workspace }}/api/tests/fixtures/report_fixture.csv
+          RECEIPT_PHOTO: ${{ github.workspace }}/api/tests/fixtures/receipt.jpg
           EXPECT_SPENT: "$130.11"
           REPORT_MONTH: October 2026
           OUT: ${{ runner.temp }}/e2e

@@ -5,6 +5,7 @@
 //   API_LOG  the API's log file, where the console email sender prints codes
 //   FIXTURE  a statement CSV;  EXPECT_SPENT  the total to find, e.g. "$130.11"
 //   REPORT_MONTH  e.g. "October 2026": the Reports month to step back to
+//   RECEIPT_PHOTO  a receipt image: the Receipt tab step reads and saves it
 //   OUT  folder for screenshots (both themes)
 import { chromium } from 'playwright';
 import { Buffer } from 'node:buffer';
@@ -16,6 +17,7 @@ const API_LOG = process.env.API_LOG;
 const FIXTURE = process.env.FIXTURE;
 const EXPECT_SPENT = process.env.EXPECT_SPENT;
 const REPORT_MONTH = process.env.REPORT_MONTH;
+const RECEIPT_PHOTO = process.env.RECEIPT_PHOTO;
 const OUT = process.env.OUT ?? 'e2e-output';
 mkdirSync(OUT, { recursive: true });
 
@@ -92,8 +94,21 @@ try {
   const [download] = await Promise.all([page.waitForEvent('download'), tid('export-csv').click()]);
   const csv = readFileSync(await download.path(), 'utf8').replace(/^﻿/, '');
   if (!csv.startsWith('Date,Description,Amount,Category,Account')) fail('CSV export has the wrong header');
+  // Receipt: photo → review → cash expense. With no AI key the fields come
+  // back empty, which is exactly the "fill it in yourself" path.
+  await page.goto(`${APP}/receipt`, { waitUntil: 'networkidle' });
+  const [photoChooser] = await Promise.all([page.waitForEvent('filechooser'), tid('from-photos').click()]);
+  await photoChooser.setFiles(RECEIPT_PHOTO);
+  await tid('receipt-merchant').waitFor({ timeout: 20000 });
+  await tid('receipt-merchant').fill('Corner Deli');
+  await tid('receipt-total').fill('10.25');
+  await tid('receipt-date').fill('2026-09-15');
+  await page.screenshot({ path: `${OUT}/receipt-review.png`, fullPage: true });
+  await tid('add-cash').click();
+  const saved = await tid('receipt-report').innerText({ timeout: 20000 });
+  if (!saved.includes('Corner Deli') || !saved.includes('$10.25')) fail(`receipt report was: ${saved}`);
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
-  console.log(`SMOKE OK: ${REPORT_MONTH} spent ${EXPECT_SPENT}; CSV has ${csv.trim().split('\n').length - 1} rows`);
+  console.log(`SMOKE OK: ${REPORT_MONTH} spent ${EXPECT_SPENT}; cash receipt saved; CSV has ${csv.trim().split('\n').length - 1} rows`);
 } finally {
   await browser.close();
 }
