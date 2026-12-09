@@ -147,7 +147,9 @@
     "receipt_match_invalid": "Ese cargo de tarjeta ya no coincide. Toca Actualizar coincidencias.",
     "receipt_already_confirmed": "Este recibo ya está guardado.",
     "receipt_not_found": "Ese recibo ya no existe.",
-    "camera_denied": "SEWE no puede usar la cámara. Permítelo en los ajustes o elige Desde Fotos."
+    "camera_denied": "SEWE no puede usar la cámara. Permítelo en los ajustes o elige Desde Fotos.",
+    "ai_unavailable": "La IA no está disponible ahora. Inténtalo en un momento o usa la pestaña Informes.",
+    "chat_limit": "Límite alcanzado: 50 preguntas por día. Inténtalo mañana."
   },
   "import": {
     "title": "Importar un estado de cuenta",
@@ -274,5 +276,30 @@
     "done_match": "El recibo quedó vinculado a tu cargo de tarjeta.",
     "done_keep": "El recibo está guardado. No se añadió ningún gasto.",
     "another": "Escanear otro recibo"
+  },
+  "chat": {
+    "emptyTitle": "Pregunta sobre tu dinero",
+    "emptyBody": "Respondo con tus propias transacciones, con los mismos números que la pestaña Informes. No puedo cambiar nada.",
+    "thinking": "Pensando…",
+    "tool": {
+      "get_period_summary": "Sumando el período…",
+      "get_spending_by_category": "Revisando tus categorías…",
+      "get_trend": "Comparando períodos…",
+      "get_top_merchants": "Buscando tus comercios principales…",
+      "get_subscriptions": "Revisando tus suscripciones…",
+      "get_category_list": "Leyendo tus categorías…"
+    },
+    "suggest": {
+      "spentThisMonth": "¿Cuánto gasté este mes?",
+      "topMerchants": "¿Dónde gasto más?",
+      "subscriptions": "¿Qué suscripciones tengo?",
+      "trend": "¿Cómo evolucionan mis gastos?"
+    },
+    "unverified": "No pude verificar ese número. Revisa la pantalla de Informes.",
+    "openReports": "Abrir Informes",
+    "inputLabel": "Tu pregunta",
+    "send": "Enviar",
+    "clear": "Borrar la conversación",
+    "notice": "Solo información educativa, no es asesoría financiera. SEWE envía a la IA solo totales de informes y nombres de comercios enmascarados."
   }
 }

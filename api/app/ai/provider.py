@@ -9,7 +9,7 @@ later behind the same interface.
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Protocol
+from typing import Any, Protocol
 
 from app.config import get_settings
 
@@ -34,6 +34,22 @@ class ReceiptReading:
     raw: dict[str, object]
 
 
+@dataclass(frozen=True)
+class ToolCall:
+    id: str
+    name: str
+    input: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ChatStep:
+    """One model reply in the chat loop (services/chat.py)."""
+
+    text: str  # the visible text (may be empty when only tools were called)
+    tool_calls: list[ToolCall]
+    content: list[dict[str, Any]]  # the whole assistant message, to send back as history
+
+
 class AiProvider(Protocol):
     def categorize(self, items: list[AiItem], categories: list[str]) -> dict[str, str]:
         """Item id → one of `categories`. Missing ids mean "don't know"."""
@@ -43,12 +59,23 @@ class AiProvider(Protocol):
         """Read a cleaned JPEG (services/images.py). None = no reading."""
         ...
 
+    def chat_step(
+        self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> ChatStep | None:
+        """One chat model call with tools available. None = the AI is unavailable."""
+        ...
+
 
 class NullProvider:
     def categorize(self, items: list[AiItem], categories: list[str]) -> dict[str, str]:
         return {}
 
     def read_receipt(self, jpeg: bytes) -> ReceiptReading | None:
+        return None
+
+    def chat_step(
+        self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> ChatStep | None:
         return None
 
 

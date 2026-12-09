@@ -1374,3 +1374,64 @@ The **end-to-end** accuracy with the real model is measured by `api/scripts/eval
 **Reason.** The old text said only "Statements are limited to 5 MB", which would have told someone with a 12 MB photo the wrong number.
 
 **Rejected alternative.** *A second error code:* the app and API would have to agree on two codes for one idea.
+
+---
+
+# M7 decisions (AI chat)
+
+## D-75 · The chat loop: tools, then two checks, each with one retry
+*2026-12-09 · SPEC 7.5, D-07, D-21 · `api/app/services/chat.py`*
+
+**Decision.** One question runs a loop of at most 6 model calls (`AI_MODEL_SMART`, `tool_choice: auto`, tools `strict: true`). Report tools run on the server for the signed-in user; the model never sees a user id. When the model gives a final answer, two checks run, each allowing **one** retry with a correction message:
+1. **Missing tool call.** If the question looks like a money question and no tool was called this turn, the model is told to use the tools (D-21: forced `tool_choice` isn't available on Sonnet 5.5). "Looks like" is a keyword list in English, French and Spanish, not a classifier.
+2. **Grounding** (`services/grounding.py`). Every money figure in the answer must equal an amount in this turn's tool results (`*_cents` integers and `display` strings; sign ignored). Otherwise the model is told which figures failed. If a second answer still fails, **nothing of it is shown**: the app says "I couldn't verify that number" and the saved turn has no text.
+- Bad tool arguments come back to the model as an `is_error` result; they never crash the turn.
+- A turn the model can't finish (no key, outage, refusal, 6 calls used) ends with `ai_unavailable`, and **nothing is stored**.
+
+**Known limits.** The check only sees figures **with a currency mark** (`$`, `USD`, "dollars", "dólares"). A bare "130.11" or "about a hundred" slips through; the prompt forbids it and the live eval (Q23) looks for it. It also can't tell whether a correct figure is *about the right thing* ("you spent $42.18 on food" when it was groceries); that's the model's job and the eval's.
+
+**Reason.** The point of D-07 is that chat and Reports can't disagree. Routing figures through the same functions makes the numbers right; the grounding check catches the model's own arithmetic and rounding. One retry fixes most slips cheaply; a second failure means the model can't be trusted on this question, and a blank is safer than a plausible wrong number.
+
+**Rejected alternatives.** *Showing the answer with the bad figure highlighted:* a user skimming a money app reads the number, not the highlight. *Retrying until it passes:* unbounded cost, and a model stuck on an invented number won't unstick. *An AI classifier for "is this a money question?":* another paid call to guard a call.
+
+## D-76 · Streaming: progress as it happens, the answer only once verified
+*2026-12-09 · SPEC 7.5, 8 · `api/app/routers/chat.py`, `app/lib/api.ts`*
+
+**Decision.** `POST /chat` answers with server-sent events: `tool` events while report tools run ("Adding up the period…"), then exactly one of `answer`, `unverified` or `error`, then `done`. The answer text arrives **whole, after** the grounding check. The usual refusals (`429 chat_limit`, auth, validation) are normal JSON errors sent before any streaming starts. The generator opens its own database session, because the request's session is closed by the time a streamed body is produced (the same reason as `run_ai_job`, D-63). The app reads the body incrementally where the browser allows it, and reads it all at the end where it doesn't; the events are identical.
+
+**Reason.** SPEC 7.5 says "streamed", and 7.5 also says an answer with an invented number must not be shown. Both can't hold for token-by-token text: once a word is on screen it can't be un-said. Streaming the *progress* keeps the screen alive during a multi-call turn that can take 10 seconds, without ever showing unchecked text.
+
+**Rejected alternatives.** *Token streaming with a retraction:* a flash of a wrong number is still a wrong number. *Plain JSON after waiting:* a frozen screen for the whole turn.
+
+## D-77 · What the model sees, and what the history is
+*2026-12-09 · SPEC 5, 6.4, 7.5 · `api/app/ai/chat_tools.py`, `models/chat.py`*
+
+**Decision.**
+- **Only tool results leave the server**, never raw transactions (SPEC 6.4). Merchant names and subscription names go through `mask_people` first, so "Zelle payment to JANE DOE" reaches the model as "…to [PERSON]" (tested). Category names are the user's own and arrive in their language.
+- Tool results carry `{"amount_cents", "display"}`; `display` is formatted by the same function the exports use (`report_text.money`), so French shows `130,11 $`.
+- **Context:** the model sees the last 6 saved messages as plain text. Old figures in them are **not trusted**: the prompt says to call the tools again, and the grounding check only accepts *this turn's* results.
+- **History:** the last 50 messages per user (`chat_messages`), shown by `GET /chat/history`, cleared by `DELETE /chat/history`. They're ordered by an identity column `seq`, not `created_at`: a question and its answer are written in one transaction, and `now()` is the same for the whole transaction, so timestamps tied and the order was random (found by a test, not by a user).
+- A turn that failed the grounding check is stored as `status = 'unverified'` with no text. The app shows its own translated sentence, so the language follows the setting, not the language of the question.
+
+**Rejected alternative.** *Sending the user's last N transactions as context:* the model would do arithmetic over rows, which is the failure D-07 exists to prevent, and it would send more personal data than needed.
+
+## D-78 · The daily limit has its own counter
+*2026-12-09 · SPEC 11.3 · `api/app/models/chat.py` (`chat_usage`)*
+
+**Decision.** 50 questions per user per day, counted in a `chat_usage` table (one row per user per day) with one atomic upsert per question. Over the limit is `429 chat_limit`.
+
+**Reason.** My first version counted the user's messages in the last 24 hours. A test showed that could never fire: history is capped at 50 messages, which is 25 questions, and "clear conversation" deletes the rest, so the count would reset itself. The limit exists to cap the AI bill (SPEC 11.3), so it must not depend on anything the user can delete.
+
+**Rejected alternative.** *Raising the history cap:* it would still be erasable.
+
+## D-79 · How M7's "done when" is tested without a model
+*2026-12-09 · SPEC 10 M7, 11.1 · `api/tests/test_chat.py`, `api/scripts/eval_chat.py`*
+
+**Decision.**
+- CI uses a **scripted** model: pre-written replies (tool calls, then text) for each test. The tests prove the loop, every tool against its Reports endpoint **to the cent**, the missing-call retry, an invented number being caught, masking, history, limits and isolation between users.
+- They are scripted by hand, **not recorded from a real model**, because this build environment has no API key. They show the machinery works; they say nothing about whether Claude phrases things well.
+- The ~20-question live eval is `api/scripts/eval_chat.py` (English, French and Spanish, including an instruction-injection attempt, an action request, and an advice question that must end with the notice). It builds a scratch user from the invented report fixture and deletes it afterward. Not yet run: Q23.
+
+**Reason.** Same reasoning as D-64: a CI test of "the model is accurate" could only test a fake against itself. Splitting the claim keeps each part honest.
+
+**Rejected alternative.** *Calling the real model in CI:* SPEC 11.1 forbids paid calls there, and results would vary run to run.
