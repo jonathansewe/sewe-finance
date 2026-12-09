@@ -18,6 +18,7 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { ChipPicker } from '@/components/ChipPicker';
 import { FormError } from '@/components/FormError';
 import { Screen } from '@/components/Screen';
+import { Sheet } from '@/components/Sheet';
 import { TxRow } from '@/components/TxRow';
 import { api, type RuleSuggestion, type Transaction } from '@/lib/api';
 import { categoryLabel, useCategories } from '@/lib/categories';
@@ -159,26 +160,6 @@ export default function TransactionsScreen() {
         )}
       </View>
 
-      {prompt ? (
-        <Card>
-          <Text style={[styles.promptTitle, { color: colors.text }]}>
-            {t('transactions.applyTitle')}
-          </Text>
-          <Text style={[styles.body, { color: colors.muted }]}>
-            {t('transactions.applyBody', {
-              count: prompt.suggestion.matching_count,
-              merchant: prompt.suggestion.pattern,
-            })}
-          </Text>
-          <Button label={t('transactions.applyYes')} onPress={applyToMerchant} testID="apply-yes" />
-          <Button
-            label={t('transactions.applyNo')}
-            variant="secondary"
-            onPress={() => setPrompt(null)}
-            testID="apply-no"
-          />
-        </Card>
-      ) : null}
       {notice ? (
         <Text testID="notice" style={[styles.body, { color: colors.accentText }]}>
           {notice}
@@ -216,6 +197,24 @@ export default function TransactionsScreen() {
         />
       ) : null}
 
+      <Sheet visible={prompt !== null} onClose={() => setPrompt(null)} testID="apply-sheet">
+        <Text style={[styles.promptTitle, { color: colors.text }]}>
+          {t('transactions.applyTitle')}
+        </Text>
+        <Text style={[styles.body, { color: colors.muted }]}>
+          {t('transactions.applyBody', {
+            count: prompt?.suggestion.matching_count ?? 0,
+            merchant: prompt?.suggestion.pattern ?? '',
+          })}
+        </Text>
+        <Button label={t('transactions.applyYes')} onPress={applyToMerchant} testID="apply-yes" />
+        <Button
+          label={t('transactions.applyNo')}
+          variant="secondary"
+          onPress={() => setPrompt(null)}
+          testID="apply-no"
+        />
+      </Sheet>
       <CategoryPicker
         visible={editing !== null}
         title={editing?.description ?? ''}
