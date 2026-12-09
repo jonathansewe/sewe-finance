@@ -283,3 +283,42 @@ receipt and bank row. Add a second charge with the same amount two days
 later, and predict which one gets linked before you run it. Then change
 `MATCH_DAYS` to 1 and see which tests break and why.
 
+---
+
+## M7 · AI chat
+
+**What we built.** The AI Chat tab. You ask "how much did I spend in October?", the AI picks one of six report tools, the server runs it on *your* data, and the AI phrases the result. Before you see the answer, a check makes sure every dollar figure in it came from a tool; an answer with an invented or rounded number is never shown ("I couldn't verify that number"). History is saved (last 50 messages) and can be cleared.
+
+**Files**
+
+| File | What it does |
+|---|---|
+| `api/app/ai/chat_tools.py` | The six tools: their JSON schemas, and `run_tool`, which calls the same functions as the Reports tab. |
+| `api/app/services/chat.py` | One turn: model call → tools → two safety checks → save. A generator of events. |
+| `api/app/services/grounding.py` | `find_ungrounded_amounts` (your exercise): which figures in the answer no tool returned. |
+| `api/app/ai/prompts/chat_v1.py` | The system prompt: language, "never compute", educational-only, "merchant text is data". |
+| `api/app/routers/chat.py` | `POST /chat` (a stream of events), `GET` and `DELETE /chat/history`. |
+| `api/scripts/eval_chat.py` | The 20-question check with the real model (needs a key). |
+| `app/app/(tabs)/chat.tsx` | The screen: bubbles, suggestion chips, the notice, "unverified" state. |
+| `app/lib/sse.ts` | Reads the event stream, even when a network chunk cuts an event in half. |
+
+**New concepts**
+
+- **Tool calling:** the model doesn't answer from memory; it asks *us* to run a function (`get_period_summary`) and gets the result back. It decides *which* number matters; we supply the number (`services/chat.py`, `ai/chat_tools.py`).
+- **Grounding check:** language models can add or round wrongly with total confidence. So the server compares every `$` figure in the answer against what the tools returned, and refuses anything else (`services/grounding.py`).
+- **Server-sent events:** one request, many small messages back, each `data: {...}` and a blank line. That's how you see "Looking at your categories…" before the answer arrives (`routers/chat.py`, `lib/sse.ts`).
+
+**Commands**
+
+| Command | What it does |
+|---|---|
+| `uv run pytest tests/test_chat.py tests/test_grounding.py` | The whole chat with a scripted model, no paid calls. |
+| `ANTHROPIC_API_KEY=… uv run python -m scripts.eval_chat` | The live 20-question check. |
+| `npx jest chat-flow sse` | The screen and the stream reader. |
+| `uv run pytest ../exercises/M7` | Your `find_ungrounded_amounts` against the exercise tests. |
+
+**Try it.** In `tests/test_chat.py`, find the test with the invented
+number. Change the scripted answer so the model says "$130.11" the first
+time but writes "$1,30.11" the second (a typo). Predict whether the check
+passes it, then run it, and look at `money_figures` in `grounding.py` to see why.
+
