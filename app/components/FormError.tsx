@@ -7,7 +7,7 @@
  * announce the error when it appears.
  */
 
-import { StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/lib/api';
@@ -18,11 +18,16 @@ export function errorKey(error: unknown): string {
   return error instanceof ApiError ? `errors.${error.code}` : 'errors.unknown';
 }
 
-export function FormError({ error }: { error: unknown }) {
+/** Worth offering "Try again": the network failed, the server broke, or we don't know why. */
+function retryable(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.status === 0 || error.status >= 500 || error.code === 'unknown';
+}
+
+export function FormError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   if (!error) return null;
-  return (
+  const message = (
     <Text
       testID="form-error"
       accessibilityLiveRegion="polite"
@@ -35,8 +40,25 @@ export function FormError({ error }: { error: unknown }) {
       })}
     </Text>
   );
+  if (!onRetry || !retryable(error)) return message;
+  return (
+    <View style={styles.row}>
+      {message}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('common.retry')}
+        testID="retry"
+        onPress={onRetry}
+        style={styles.retry}
+      >
+        <Text style={[styles.text, { color: colors.accentText }]}>{t('common.retry')}</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   text: { fontFamily: fonts.bodySemi, fontSize: size.small },
+  row: { gap: 4 },
+  retry: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });

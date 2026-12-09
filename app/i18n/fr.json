@@ -46,7 +46,39 @@
     "security": "SÉCURITÉ",
     "signedInAs": "Connecté en tant que {{email}}",
     "twoFactorOn": "Application d'authentification (TOTP) : activée",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "data": "DONNÉES",
+    "dataBody": "Vos relevés et reçus restent dans votre compte jusqu'à sa suppression.",
+    "importStatement": "Importer un relevé",
+    "exportAll": "Exporter toutes mes données (zip)",
+    "sessions": "Sessions actives",
+    "thisDevice": "cet appareil",
+    "lastSeen": "Dernière utilisation : {{date}}",
+    "revoke": "Révoquer",
+    "passkeys": "Clés d'accès",
+    "passkeysNone": "Aucune clé d'accès pour l'instant.",
+    "passkeysWebOnly": "Les clés d'accès s'ajoutent depuis l'application web.",
+    "addPasskey": "Ajouter une clé d'accès",
+    "passkeyDefaultLabel": "Ce navigateur",
+    "addedOn": "Ajoutée le {{date}}",
+    "remove": "Supprimer",
+    "recovery": "Codes de récupération",
+    "recoveryBody": "Dix codes à usage unique si vous perdez votre application d'authentification. En créer de nouveaux annule les anciens.",
+    "recoveryNewButton": "Créer de nouveaux codes",
+    "recoveryAsk": "Saisissez un code actuel de votre application d'authentification.",
+    "recoveryMake": "Créer les codes",
+    "recoveryNew": "Enregistrez-les maintenant. Ils ne s'affichent qu'une fois, et les anciens ne fonctionnent plus.",
+    "recoverySaved": "Je les ai enregistrés",
+    "ai": "IA",
+    "aiProvider": "Fournisseur d'IA : SEWE AI",
+    "aiByoKey": "Votre propre clé : bientôt disponible.",
+    "aiPrivacy": "SEWE n'envoie à l'IA que le nécessaire : des libellés masqués pour classer les transactions, les totaux des rapports pour répondre à vos questions, et l'image d'un reçu quand vous touchez Scanner. Les noms des personnes que vous payez sont remplacés par [PERSON]. Vos numéros de compte, mots de passe et tout votre historique ne quittent jamais nos serveurs.",
+    "danger": "SUPPRIMER LE COMPTE",
+    "deleteBody": "Efface votre compte, vos transactions, reçus et photos. Impossible d'annuler. Exportez d'abord vos données si vous voulez une copie.",
+    "deleteButton": "Supprimer mon compte",
+    "deleteTitle": "Supprimer votre compte ?",
+    "deleteConfirm": "Tout est effacé immédiatement : comptes, transactions, reçus, photos de reçus et historique du chat. Saisissez votre mot de passe pour confirmer.",
+    "deleteForever": "Tout supprimer"
   },
   "languages": {
     "en": "English",
@@ -149,7 +181,9 @@
     "receipt_not_found": "Ce reçu n'existe plus.",
     "camera_denied": "SEWE ne peut pas utiliser l'appareil photo. Autorisez-le dans les réglages, ou choisissez Depuis la photothèque.",
     "ai_unavailable": "L'IA n'est pas disponible pour le moment. Réessayez dans un instant, ou utilisez l'onglet Rapports.",
-    "chat_limit": "Limite atteinte : 50 questions par jour. Réessayez demain."
+    "chat_limit": "Limite atteinte : 50 questions par jour. Réessayez demain.",
+    "storage_unavailable": "Impossible de supprimer vos fichiers pour l'instant. Rien n'a été supprimé ; réessayez.",
+    "passkey_not_found": "Cette clé d'accès n'existe déjà plus."
   },
   "import": {
     "title": "Importer un relevé",
@@ -301,5 +335,9 @@
     "send": "Envoyer",
     "clear": "Effacer la conversation",
     "notice": "Informations éducatives uniquement, pas un conseil financier. SEWE n'envoie à l'IA que des totaux de rapport et des noms de marchands masqués."
+  },
+  "common": {
+    "loading": "Chargement…",
+    "retry": "Réessayer"
   }
 }

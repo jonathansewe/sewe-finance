@@ -1435,3 +1435,38 @@ The **end-to-end** accuracy with the real model is measured by `api/scripts/eval
 **Reason.** Same reasoning as D-64: a CI test of "the model is accurate" could only test a fake against itself. Splitting the claim keeps each part honest.
 
 **Rejected alternative.** *Calling the real model in CI:* SPEC 11.1 forbids paid calls there, and results would vary run to run.
+
+## D-80 · The export is an allowlist, built from one function
+*2026-12-09 · SPEC 6.3, 10 M8 · `api/app/services/export_bundle.py`, `GET /settings/export`*
+
+**Decision.**
+- `GET /settings/export` returns a zip with `data.json` and `transactions.csv`. `build_export_bundle(user_data)` is a pure function: it takes already-loaded rows and keeps **only** fields named in `FIELDS` (`password_hash`, `dedupe_hash`, tokens and the like are never named, so they can't leak) and only rows whose `user_id` matches.
+- Amounts stay integer cents in both files. CSV cells starting with `=`, `+`, `-` or `@` get a leading `'` (spreadsheet formula injection).
+- The loader (`load_user_data`) is separate, so the pure part is the M8 exercise and is tested without a database.
+
+**Reason.** An allowlist fails safe: a new column added later is *not* exported until someone chooses to. A denylist fails open.
+
+**Rejected alternative.** *Dumping ORM rows with `__dict__`:* one new sensitive column would leak silently.
+
+## D-81 · Deleting an account: photos first, then rows, password again
+*2026-12-09 · SPEC 6.3 · `api/app/routers/me.py` (`DELETE /me`)*
+
+**Decision.**
+- Needs the **password** in the body (a stolen access token alone can't erase an account) and has its own rate limit (`delete_account`, per user).
+- Order: delete the user's receipt objects (prefix `receipts/<user_id>/`) **first**, then the database rows (one cascade), then clear the cookie. If storage fails, the answer is `502 storage_unavailable` and **nothing** is deleted, so the user can retry.
+- The reverse order could leave photos with no owner and no way to find them again.
+
+**Reason.** SPEC 10 M8 "done when": no rows *and* no R2 objects. Photos are the part that can be orphaned, so they go first.
+
+**Rejected alternative.** *A soft delete with a purge job later:* more moving parts, and "deleted" would not be true for days.
+
+## D-82 · Passkeys can be listed and removed; Settings cards fail separately
+*2026-12-09 · SPEC 6.2 · `api/app/routers/passkeys.py`, `app/components/settings/*`*
+
+**Decision.**
+- `GET /auth/passkey` and `DELETE /auth/passkey/{id}` (own passkeys only; another user's id is 404). Removing the last passkey is allowed: password plus authenticator code still work.
+- New recovery codes need a current authenticator code, replace the old set, and are shown once in the app.
+- Sessions, Passkeys and Recovery are separate components that each load and show their own error with a **Try again** button (`FormError onRetry`). One failing list never blanks Settings.
+- Delete uses a red `danger` button; native export says "web only" (D-69 pattern) instead of pretending to work.
+
+**Rejected alternative.** *One big screen-level loader:* a single failed request would hide everything, including Sign out.

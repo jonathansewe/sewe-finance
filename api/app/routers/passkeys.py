@@ -45,6 +45,7 @@ from app.errors import ApiError
 from app.models import Passkey, User, WebAuthnChallenge
 from app.schemas.auth import TokenResponse
 from app.schemas.passkeys import (
+    PasskeyItem,
     PasskeyLoginVerifyRequest,
     PasskeyOptionsResponse,
     PasskeyOut,
@@ -223,3 +224,34 @@ def login_verify(
     session, refresh = start_session(db, user, request)
     log.info("login.ok_passkey")
     return issue_tokens(request, response, session, refresh)
+
+
+@router.get("", response_model=list[PasskeyItem])
+def list_passkeys(
+    auth: CurrentAuth = Depends(get_current_auth),  # noqa: B008
+    db: Session = Depends(get_session),  # noqa: B008
+) -> list[PasskeyItem]:
+    rows = db.scalars(
+        select(Passkey).where(Passkey.user_id == auth.user.id).order_by(Passkey.created_at)
+    )
+    return [
+        PasskeyItem(id=p.id, label=p.label, created_at=p.created_at, last_used_at=p.last_used_at)
+        for p in rows
+    ]
+
+
+@router.delete("/{passkey_id}", status_code=204)
+def remove_passkey(
+    passkey_id: uuid.UUID,
+    auth: CurrentAuth = Depends(get_current_auth),  # noqa: B008
+    db: Session = Depends(get_session),  # noqa: B008
+) -> Response:
+    # Another user's id answers 404, the same as an id that doesn't exist.
+    row = db.scalar(
+        select(Passkey).where(Passkey.id == passkey_id, Passkey.user_id == auth.user.id)
+    )
+    if row is None:
+        raise ApiError(404, "passkey_not_found", "No such passkey")
+    db.delete(row)
+    db.commit()
+    return Response(status_code=204)
