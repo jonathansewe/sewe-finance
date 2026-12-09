@@ -7,16 +7,17 @@
  */
 
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { api, type Category } from '@/lib/api';
 import { categoryLabel } from '@/lib/categories';
-import { fonts, radius, size } from '@/theme/tokens';
+import { fonts, size } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Button } from './Button';
 import { FormError } from './FormError';
+import { Sheet } from './Sheet';
 import { TextField } from './TextField';
 
 type Props = {
@@ -57,74 +58,51 @@ export function CategoryPicker({ visible, title, categories, current, onPick, on
   ];
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('import.cancel')}>
-        <Pressable
-          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.line }]}
-          onPress={() => {}}
-        >
-          <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-          <ScrollView style={styles.list} contentContainerStyle={styles.chips}>
-            {options.map((o) => {
-              const selected = o.id === (current ?? null);
-              return (
-                <Pressable
-                  key={o.id ?? 'none'}
-                  onPress={() => onPick(o.id)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  testID={`pick-${o.id ?? 'none'}`}
-                  style={[styles.chip, { backgroundColor: selected ? colors.accent : colors.chip }]}
-                >
-                  <View style={[styles.dot, { backgroundColor: o.color ?? colors.muted }]} />
-                  <Text style={[styles.chipText, { color: selected ? colors.onAccent : colors.chipText }]}>
-                    {o.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <TextField
-            label={t('transactions.newCategory')}
-            value={name}
-            onChangeText={setName}
-            autoCapitalize="words"
-            maxLength={40}
-            testID="new-category"
-          />
-          <Button
-            label={t('transactions.create')}
-            variant="secondary"
-            onPress={create}
-            busy={busy}
-            disabled={!name.trim()}
-            testID="create-category"
-          />
-          <FormError error={error} />
-          <Button label={t('import.cancel')} variant="secondary" onPress={onClose} />
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <Sheet visible={visible} onClose={onClose}>
+      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+      <ScrollView style={styles.list} contentContainerStyle={styles.chips}>
+        {options.map((o) => {
+          const selected = o.id === (current ?? null);
+          return (
+            <Pressable
+              key={o.id ?? 'none'}
+              onPress={() => onPick(o.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
+              testID={`pick-${o.id ?? 'none'}`}
+              style={[styles.chip, { backgroundColor: selected ? colors.accent : colors.chip }]}
+            >
+              <View style={[styles.dot, { backgroundColor: o.color ?? colors.muted }]} />
+              <Text style={[styles.chipText, { color: selected ? colors.onAccent : colors.chipText }]}>
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <TextField
+        label={t('transactions.newCategory')}
+        value={name}
+        onChangeText={setName}
+        autoCapitalize="words"
+        maxLength={40}
+        testID="new-category"
+      />
+      <Button
+        label={t('transactions.create')}
+        variant="secondary"
+        onPress={create}
+        busy={busy}
+        disabled={!name.trim()}
+        testID="create-category"
+      />
+      <FormError error={error} />
+      <Button label={t('import.cancel')} variant="secondary" onPress={onClose} />
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(11,16,35,0.5)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    padding: 12,
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 480,
-    maxHeight: '85%',
-    borderRadius: radius.card,
-    borderWidth: 1,
-    padding: 20,
-    gap: 12,
-  },
   title: { fontFamily: fonts.heading, fontSize: 18 },
   list: { flexGrow: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
