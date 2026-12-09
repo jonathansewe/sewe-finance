@@ -46,7 +46,39 @@
     "security": "SEGURIDAD",
     "signedInAs": "Sesión iniciada como {{email}}",
     "twoFactorOn": "Aplicación de autenticación (TOTP): activada",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "data": "DATOS",
+    "dataBody": "Tus estados de cuenta y recibos se quedan en tu cuenta hasta que la elimines.",
+    "importStatement": "Importar un estado de cuenta",
+    "exportAll": "Exportar todos mis datos (zip)",
+    "sessions": "Sesiones activas",
+    "thisDevice": "este dispositivo",
+    "lastSeen": "Último uso: {{date}}",
+    "revoke": "Revocar",
+    "passkeys": "Passkeys",
+    "passkeysNone": "Aún no hay passkeys.",
+    "passkeysWebOnly": "Las passkeys se añaden desde la app web.",
+    "addPasskey": "Añadir una passkey",
+    "passkeyDefaultLabel": "Este navegador",
+    "addedOn": "Añadida el {{date}}",
+    "remove": "Quitar",
+    "recovery": "Códigos de recuperación",
+    "recoveryBody": "Diez códigos de un solo uso por si pierdes tu app de autenticación. Crear nuevos cancela los anteriores.",
+    "recoveryNewButton": "Crear nuevos códigos",
+    "recoveryAsk": "Escribe un código actual de tu app de autenticación.",
+    "recoveryMake": "Crear códigos",
+    "recoveryNew": "Guárdalos ahora. Solo se muestran una vez y los anteriores dejan de funcionar.",
+    "recoverySaved": "Ya los guardé",
+    "ai": "IA",
+    "aiProvider": "Proveedor de IA: SEWE AI",
+    "aiByoKey": "Usa tu propia clave: próximamente.",
+    "aiPrivacy": "SEWE envía a la IA solo lo necesario: descripciones enmascaradas para clasificar transacciones, totales de informes para responder tus preguntas y la imagen de un recibo cuando tocas Escanear. Los nombres de las personas a las que pagas se reemplazan por [PERSON]. Tus números de cuenta, contraseñas e historial completo nunca salen de nuestros servidores.",
+    "danger": "ELIMINAR CUENTA",
+    "deleteBody": "Borra tu cuenta, transacciones, recibos y fotos. No se puede deshacer. Exporta tus datos primero si quieres una copia.",
+    "deleteButton": "Eliminar mi cuenta",
+    "deleteTitle": "¿Eliminar tu cuenta?",
+    "deleteConfirm": "Todo se borra de inmediato: cuentas, transacciones, recibos, fotos de recibos e historial del chat. Escribe tu contraseña para confirmar.",
+    "deleteForever": "Borrar todo"
   },
   "languages": {
     "en": "English",
@@ -149,7 +181,9 @@
     "receipt_not_found": "Ese recibo ya no existe.",
     "camera_denied": "SEWE no puede usar la cámara. Permítelo en los ajustes o elige Desde Fotos.",
     "ai_unavailable": "La IA no está disponible ahora. Inténtalo en un momento o usa la pestaña Informes.",
-    "chat_limit": "Límite alcanzado: 50 preguntas por día. Inténtalo mañana."
+    "chat_limit": "Límite alcanzado: 50 preguntas por día. Inténtalo mañana.",
+    "storage_unavailable": "No se pudieron borrar tus archivos ahora. No se borró nada; inténtalo de nuevo.",
+    "passkey_not_found": "Esa passkey ya no existe."
   },
   "import": {
     "title": "Importar un estado de cuenta",
@@ -301,5 +335,9 @@
     "send": "Enviar",
     "clear": "Borrar la conversación",
     "notice": "Solo información educativa, no es asesoría financiera. SEWE envía a la IA solo totales de informes y nombres de comercios enmascarados."
+  },
+  "common": {
+    "loading": "Cargando…",
+    "retry": "Reintentar"
   }
 }

@@ -13,7 +13,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   busy?: boolean;
   disabled?: boolean;
   testID?: string;
@@ -21,7 +21,8 @@ type Props = {
 
 export function Button({ label, onPress, variant = 'primary', busy, disabled, testID }: Props) {
   const { colors } = useTheme();
-  const primary = variant === 'primary';
+  const filled = variant !== 'secondary'; // primary and danger are solid pills
+  const fill = variant === 'danger' ? colors.danger : colors.accent;
   const inactive = busy || disabled;
   return (
     <Pressable
@@ -33,13 +34,13 @@ export function Button({ label, onPress, variant = 'primary', busy, disabled, te
       testID={testID}
       style={[
         styles.button,
-        { backgroundColor: primary ? colors.accent : colors.chip, opacity: disabled ? 0.5 : 1 },
+        { backgroundColor: filled ? fill : colors.chip, opacity: disabled ? 0.5 : 1 },
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={primary ? colors.onAccent : colors.chipText} />
+        <ActivityIndicator color={filled ? colors.onAccent : colors.chipText} />
       ) : (
-        <Text style={[styles.label, { color: primary ? colors.onAccent : colors.chipText }]}>
+        <Text style={[styles.label, { color: filled ? colors.onAccent : colors.chipText }]}>
           {label}
         </Text>
       )}

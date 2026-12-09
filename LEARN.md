@@ -322,3 +322,29 @@ number. Change the scripted answer so the model says "$130.11" the first
 time but writes "$1,30.11" the second (a typo). Predict whether the check
 passes it, then run it, and look at `money_figures` in `grounding.py` to see why.
 
+
+
+## M8 · Settings, export and delete
+
+**What we built.** The Settings tab becomes complete: import link, **Export all my data** (a zip), active sessions with Revoke, passkeys (list, add, remove), recovery-code regeneration, an AI section that says exactly what is sent to the AI, and **Delete my account**, which erases every row and every receipt photo.
+
+**Files**
+
+| File | What it does |
+|---|---|
+| `api/app/services/export_bundle.py` | `build_export_bundle` (your exercise): rows in, zip bytes out; only allowed fields, only this user's rows. |
+| `api/app/routers/settings.py` | `GET /settings/export`. |
+| `api/app/routers/me.py` | `DELETE /me`: password check, photos first, then rows. |
+| `api/app/routers/passkeys.py` | List and remove passkeys. |
+| `app/components/settings/*` | One card per job: sessions, passkeys, recovery codes, delete. |
+| `app/app/(tabs)/settings.tsx` | Assembles the cards. |
+
+**Ideas worth knowing**
+
+- **Allowlist vs denylist.** Saying which fields *may* leave is safe when columns are added later; saying which *may not* leaks the first time you forget. Same idea as `FIELDS`.
+- **Order of destructive steps.** Delete the thing you could lose track of (photos) before the thing that points to them (rows), and stop if the first step fails.
+- **Re-asking the password.** A session token proves "someone has the phone", not "it's Jonathan". Irreversible actions ask again.
+- **CSV injection.** A description like `=HYPERLINK(...)` runs when opened in a spreadsheet. A leading `'` makes it text.
+- **Isolated failure.** Each card owns its loading and error state, so one bad request doesn't take down the page.
+
+**Exercise.** `exercises/M8`: write `build_export_bundle` yourself. `cd api && uv run pytest ../exercises/M8`.
