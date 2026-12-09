@@ -165,8 +165,40 @@ export type Subscription = {
   count: number;
 };
 
+// --- Receipts (M6) ---
+export type PaymentMethod = 'cash' | 'card' | 'other';
+export type Receipt = {
+  id: string;
+  status: 'draft' | 'confirmed';
+  merchant: string | null;
+  total_cents: number | null; // positive: what was paid
+  purchased_on: string | null;
+  payment_method: PaymentMethod | null;
+  line_items: Record<string, string>[];
+  read_by_ai: boolean; // false: nothing could be read; fill the fields in by hand
+  candidates: Transaction[]; // card rows it could be, best first
+};
+export type ReceiptPatch = Partial<
+  Pick<Receipt, 'merchant' | 'total_cents' | 'purchased_on' | 'payment_method'>
+>;
+export type ReceiptConfirm = {
+  mode: 'cash' | 'match' | 'keep';
+  transaction_id?: string;
+  category_id?: string | null;
+};
+
 /** A picked file: a web File/Blob, or a native file URI. */
 export type UploadFile = { name: string; blob?: Blob; uri?: string; type?: string };
+
+/** Add a picked file to a multipart body, the way each platform wants it. */
+function appendFile(form: FormData, field: string, file: UploadFile): void {
+  if (file.blob) {
+    form.append(field, file.blob, file.name);
+  } else {
+    // React Native's FormData takes { uri, name, type } for a local file.
+    form.append(field, { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  }
+}
 
 // --- Core request ------------------------------------------------------------
 
@@ -322,12 +354,7 @@ export const api = {
   },
   previewImport: (file: UploadFile, accountId: string, mapping?: CsvMapping) => {
     const form = new FormData();
-    if (file.blob) {
-      form.append('file', file.blob, file.name);
-    } else {
-      // React Native's FormData takes { uri, name, type } for a local file.
-      form.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
-    }
+    appendFile(form, 'file', file);
     form.append('account_id', accountId);
     if (mapping) form.append('mapping', JSON.stringify(mapping));
     return request<PreviewReady | MappingRequired>('/imports/preview', { method: 'POST', form });
@@ -363,5 +390,19 @@ export const api = {
     request<{ recategorized: number }>('/category-rules', {
       method: 'POST',
       body: { match_type: 'contains', pattern, category_id: categoryId },
+    }),
+
+  // --- Receipts (M6) ---
+  scanReceipt: (photo: UploadFile) => {
+    const form = new FormData();
+    appendFile(form, 'image', photo);
+    return request<Receipt>('/receipts/scan', { method: 'POST', form });
+  },
+  patchReceipt: (id: string, patch: ReceiptPatch) =>
+    request<Receipt>(`/receipts/${id}`, { method: 'PATCH', body: patch }),
+  confirmReceipt: (id: string, body: ReceiptConfirm) =>
+    request<{ receipt: Receipt; transaction: Transaction | null }>(`/receipts/${id}/confirm`, {
+      method: 'POST',
+      body,
     }),
 };
