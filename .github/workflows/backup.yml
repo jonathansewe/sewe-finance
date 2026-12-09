@@ -1,0 +1,66 @@
+# Nightly database backup (D-20). Dumps Neon, encrypts, stores in R2, then
+# pings Healthchecks.io. If no ping arrives within the grace period,
+# Healthchecks emails you: silence is the alarm, so a broken backup can't
+# stay broken unnoticed. Secrets are listed in docs/DEPLOY.md.
+name: backup
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # daily, 07:17 UTC; off the hour so it isn't queued with everyone's
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BACKUP_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+    steps:
+      - name: Check the secrets exist
+        run: |
+          for v in BACKUP_DATABASE_URL BACKUP_PASSPHRASE R2_ACCOUNT_ID R2_BACKUP_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY HEALTHCHECK_URL; do
+            if [ -z "${!v}" ]; then echo "::error::missing secret for $v"; exit 1; fi
+          done
+
+      - name: Install the Postgres 16 client (must match Neon's major version)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+
+      - name: Dump, encrypt, upload
+        run: |
+          set -euo pipefail
+          file="sewe-$(date -u +%Y-%m-%dT%H%MZ).sql.gz.enc"
+          # Custom-format is not used: plain SQL restores with psql anywhere.
+          pg_dump --no-owner --no-privileges "$BACKUP_DATABASE_URL" \
+            | gzip -9 \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE \
+            > "$file"
+          # An empty or tiny file means pg_dump produced nothing useful.
+          size=$(stat -c %s "$file")
+          if [ "$size" -lt 2000 ]; then echo "::error::backup is only $size bytes"; exit 1; fi
+          aws s3 cp "$file" "s3://$R2_BACKUP_BUCKET/db/$file" \
+            --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" --only-show-errors
+          echo "uploaded $file ($size bytes)"
+
+      # Only reached when every step above succeeded.
+      - name: Ping the heartbeat
+        run: curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL"
+
+      - name: Tell Healthchecks it failed (faster than waiting for the silence)
+        if: failure()
+        run: curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL/fail" || true

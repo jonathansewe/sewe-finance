@@ -3,12 +3,12 @@
 Every secret and every value that differs between laptop and production
 lives here, so no other module reads os.environ directly. Pydantic checks
 the types at startup, so a typo in an env var fails loudly, not later.
-In production, `_refuse_unsafe_production_values` stops the app from
-starting with a development default left in place.
+In production, `validate_production_settings` finds development defaults
+and `Settings` refuses to start while any are left in place.
 """
 
 from functools import lru_cache
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -69,29 +69,39 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _refuse_unsafe_production_values(self) -> Self:
-        if self.app_env != "prod":
-            return self
-        problems: list[str] = []
-        if self.jwt_secret == DEV_JWT_SECRET or len(self.jwt_secret) < 32:
-            problems.append("JWT_SECRET must be a random value of at least 32 characters")
-        if self.data_encryption_key == DEV_DATA_ENCRYPTION_KEY:
-            problems.append("DATA_ENCRYPTION_KEY must not be the development key")
-        proxies = {ip.strip() for ip in self.forwarded_allow_ips.split(",") if ip.strip()}
-        if proxies <= {"127.0.0.1", "::1"}:
-            # Behind Render's proxy every request would come from the proxy's
-            # IP, so one shared per-IP rate limit would lock everyone out.
-            problems.append("FORWARDED_ALLOW_IPS must name the hosting proxy, not 127.0.0.1")
-        elif "*" in proxies:
-            # "*" trusts every hop, so uvicorn would take the left-most
-            # X-Forwarded-For entry: the one the client writes itself.
-            problems.append("FORWARDED_ALLOW_IPS must not be *: clients could spoof their IP")
-        if self.email_provider != "resend" or not self.resend_api_key:
-            problems.append("EMAIL_PROVIDER must be resend, with RESEND_API_KEY set")
-        if not self.cookie_secure:
-            problems.append("COOKIE_SECURE must be true")
-        if problems:
-            raise ValueError("Unsafe production settings: " + "; ".join(problems))
+        if self.app_env == "prod":
+            problems = validate_production_settings(self)
+            if problems:
+                raise ValueError("Unsafe production settings: " + "; ".join(problems))
         return self
+
+
+def validate_production_settings(settings: Any) -> list[str]:
+    """Return one sentence per unsafe value; an empty list means safe to run.
+
+    Pure: it only reads attributes, so it is tested (and is the M9 exercise)
+    without touching the environment. The caller decides what to do with the
+    list; `Settings` refuses to start when it is not empty in production.
+    """
+    problems: list[str] = []
+    if settings.jwt_secret == DEV_JWT_SECRET or len(settings.jwt_secret) < 32:
+        problems.append("JWT_SECRET must be a random value of at least 32 characters")
+    if settings.data_encryption_key == DEV_DATA_ENCRYPTION_KEY:
+        problems.append("DATA_ENCRYPTION_KEY must not be the development key")
+    proxies = {ip.strip() for ip in settings.forwarded_allow_ips.split(",") if ip.strip()}
+    if proxies <= {"127.0.0.1", "::1"}:
+        # Behind Render's proxy every request would come from the proxy's
+        # IP, so one shared per-IP rate limit would lock everyone out.
+        problems.append("FORWARDED_ALLOW_IPS must name the hosting proxy, not 127.0.0.1")
+    elif "*" in proxies:
+        # "*" trusts every hop, so uvicorn would take the left-most
+        # X-Forwarded-For entry: the one the client writes itself.
+        problems.append("FORWARDED_ALLOW_IPS must not be *: clients could spoof their IP")
+    if settings.email_provider != "resend" or not settings.resend_api_key:
+        problems.append("EMAIL_PROVIDER must be resend, with RESEND_API_KEY set")
+    if not settings.cookie_secure:
+        problems.append("COOKIE_SECURE must be true")
+    return problems
 
 
 @lru_cache

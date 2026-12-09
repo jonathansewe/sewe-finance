@@ -4,8 +4,16 @@ A personal-finance app that reads your bank statements, sorts every
 transaction with rules and AI, and answers questions about your money.
 Read-only: it never moves money.
 
-**Status:** milestone M8 (Settings, export, delete) of 9. See [`docs/SPEC.md`](docs/SPEC.md) for
+**Status:** milestone M9 (Ship the web app) of 9 (the in-repo parts; deploying needs your accounts, see [`docs/DEPLOY.md`](docs/DEPLOY.md)). See [`docs/SPEC.md`](docs/SPEC.md) for
 the full plan and [`LEARN.md`](LEARN.md) for a plain-English tour of the code.
+
+<p>
+  <img src="docs/screenshots/reports-light.png" width="240" alt="Reports, light theme">
+  <img src="docs/screenshots/reports-dark.png" width="240" alt="Reports, dark theme">
+  <img src="docs/screenshots/receipt-review.png" width="240" alt="Reviewing a scanned receipt">
+</p>
+
+*Screenshots use an invented sample statement, not real data.*
 
 ```
 Expo app (web, iOS, Android) ──HTTPS──▶ FastAPI ──▶ PostgreSQL
@@ -93,7 +101,7 @@ cd app && npm test
 Exercises (reference solutions, as CI runs them):
 
 ```bash
-cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 ../exercises/M6 ../exercises/M7 ../exercises/M8
+cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 ../exercises/M6 ../exercises/M7 ../exercises/M8 ../exercises/M9
 cd app && SOLUTION=reference npx jest --selectProjects exercises
 ```
 

@@ -348,3 +348,27 @@ passes it, then run it, and look at `money_figures` in `grounding.py` to see why
 - **Isolated failure.** Each card owns its loading and error state, so one bad request doesn't take down the page.
 
 **Exercise.** `exercises/M8`: write `build_export_bundle` yourself. `cd api && uv run pytest ../exercises/M8`.
+
+
+## M9 · Ship the web app
+
+**What we built.** The parts of "going live" that live in the repo: a nightly encrypted database backup with an alarm, the production safety check as a testable function, a public privacy policy in three languages, README screenshots, and the deploy guide completed. The accounts and DNS steps are yours (`docs/DEPLOY.md`).
+
+**Files**
+
+| File | What it does |
+|---|---|
+| `api/app/config.py` | `validate_production_settings` (your exercise): lists everything unsafe about production settings. |
+| `.github/workflows/backup.yml` | Nightly `pg_dump` → encrypt → R2 → heartbeat. |
+| `app/app/privacy.tsx` | The privacy policy page. |
+| `docs/DEPLOY.md` | Step-by-step setup, backup secrets, how to restore. |
+
+**Ideas worth knowing**
+
+- **An untested backup is a hope.** The restore commands were run against a real database, and DEPLOY.md says what was and wasn't tested.
+- **Alert on silence.** If the job fails you get a message; if the job *never runs*, you'd get nothing. A heartbeat service flips that: no ping means alarm.
+- **Encrypt before it leaves.** A bucket leak then exposes noise. The key lives somewhere else.
+- **Pure functions are easy to test.** Moving the checks out of the settings class meant tests need no environment variables.
+- **Say what the code does.** A privacy policy is a promise; each line here matches behavior.
+
+**Exercise.** `exercises/M9`: write `validate_production_settings` yourself. `cd api && uv run pytest ../exercises/M9`.

@@ -134,10 +134,42 @@ The last line must be **429**. If none is 429, the API believes the fake header:
 2. Render deploys only when checks pass, so a red CI on `main` means no deploy. That's intended.
 3. Vercel previews (`*.vercel.app`) can show the UI but **can't sign in**: the prod API's Origin check rejects them. Intended (SPEC 6.1).
 
-## Not done yet (still in M9)
+## Nightly backup (D-83)
 
-- **Backups (D-03, D-20).** Neon Free has only a short restore window. Until `backup.yml` exists, don't keep data you can't re-import.
-- Privacy policy page, README screenshots, a Content-Security-Policy header.
+`.github/workflows/backup.yml` runs every day at 07:17 UTC (and on demand: Actions → backup → Run workflow). It dumps Neon with `pg_dump`, compresses, **encrypts with AES-256** and uploads to a **private** R2 bucket, then pings Healthchecks.io. **If no ping arrives, Healthchecks emails you**: silence is the alarm.
+
+**One-time setup (by hand):**
+1. **Healthchecks.io** (Q15): free account → New check `sewe-finance-backup`, **Period 1 day, Grace 2 hours**, email notifications on. Copy its ping URL.
+2. **R2**: create a bucket `sewe-finance-backups`, **separate from the receipts bucket**, no public access. Create an API token scoped to *only this bucket* with Object Read & Write. Add a **lifecycle rule**: delete objects under `db/` after **30 days** (the privacy policy promises 30).
+3. Make a passphrase (`python -c "import secrets; print(secrets.token_urlsafe(32))"`) and **save it in your password manager first**. Without it a backup can't be opened, ever.
+4. GitHub → repo → Settings → Secrets and variables → Actions → add:
+
+| Secret | Value |
+|---|---|
+| `BACKUP_DATABASE_URL` | Neon **direct** URL with the plain `postgresql://` scheme (not `+psycopg`), ending `?sslmode=require` |
+| `BACKUP_PASSPHRASE` | the passphrase from step 3 |
+| `R2_ACCOUNT_ID` | Cloudflare account id |
+| `R2_BACKUP_BUCKET` | `sewe-finance-backups` |
+| `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` | the bucket-scoped token |
+| `HEALTHCHECK_URL` | the ping URL |
+
+5. Run the workflow once by hand and confirm the check turns green in Healthchecks.
+
+**Restore (practice it once; this is the only proof a backup works):**
+
+```bash
+aws s3 cp s3://sewe-finance-backups/db/<file>.sql.gz.enc . --endpoint-url https://<account>.r2.cloudflarestorage.com
+export BACKUP_PASSPHRASE='…'
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE -in <file>.sql.gz.enc | gunzip > restore.sql
+createdb sewe_restore && psql -v ON_ERROR_STOP=1 sewe_restore < restore.sql
+```
+
+Restore into a **new** database first and check `select * from alembic_version`. The dump → encrypt → decrypt → restore pipeline was tested here against a local Postgres 16 (18 tables, migration `0006`, wrong passphrase gives no data). It has **not** been run against Neon or R2.
+
+## Not done yet
+
+- **A Content-Security-Policy header** (the other security headers are in `app/vercel.json`).
+- **Everything above that needs your accounts:** Neon, Resend, Render, Vercel, Cloudflare DNS, Healthchecks and the GitHub secrets. Nothing has been deployed from this build environment.
 - **Cold starts:** the free Render service sleeps after 15 minutes idle; the first request then takes about a minute. Starter ($7/month) removes this (Q17).
 
 ## When something breaks

@@ -62,7 +62,9 @@ try {
   await tid('code').fill(code);
   await tid('verify').click();
   await tid('totp-secret').waitFor({ timeout: 20000 });
-  await tid('code').fill(totp((await tid('totp-secret').innerText()).replace(/\s/g, '')));
+  const totpSecret = (await tid('totp-secret').innerText()).replace(/\s/g, '');
+  const setupCode = totp(totpSecret);
+  await tid('code').fill(setupCode);
   await tid('totp-confirm').click();
   await tid('recovery-saved').click();
   await tid('not-now').click();
@@ -117,8 +119,36 @@ try {
   const chatError = await tid('form-error').innerText();
   if (!chatError.includes("AI isn't available")) fail(`chat error was: ${chatError}`);
   await page.screenshot({ path: `${OUT}/chat-light.png`, fullPage: true });
+  // Settings (M8): sessions, export, privacy page, new recovery codes, then
+  // delete the account and prove the credentials no longer work.
+  await page.goto(`${APP}/settings`, { waitUntil: 'networkidle' });
+  await page.getByText(/this device/).first().waitFor({ timeout: 20000 });
+  await page.screenshot({ path: `${OUT}/settings-light.png`, fullPage: true });
+  const [bundle] = await Promise.all([page.waitForEvent('download'), tid('export-all').click()]);
+  const zip = readFileSync(await bundle.path());
+  if (zip.subarray(0, 2).toString() !== 'PK') fail('export is not a zip file');
+  if (!zip.includes('data.json') || !zip.includes('transactions.csv')) fail('export zip is missing a file');
+  await tid('privacy-link').click();
+  await page.getByText('What this app is').waitFor({ timeout: 20000 });
+  await page.screenshot({ path: `${OUT}/privacy-light.png`, fullPage: true });
+  await page.goto(`${APP}/settings`, { waitUntil: 'networkidle' });
+  // A code can be used once; wait for the next 30-second window.
+  while (totp(totpSecret) === setupCode) await page.waitForTimeout(1000);
+  await tid('recovery-start').click();
+  await tid('recovery-totp').fill(totp(totpSecret));
+  await tid('recovery-make').click();
+  await tid('new-recovery-codes').waitFor({ timeout: 20000 });
+  await tid('recovery-done').click();
+  await tid('delete-start').click();
+  await tid('delete-password').fill('correct horse battery staple');
+  await tid('delete-confirm').click();
+  await tid('email').waitFor({ timeout: 20000 }); // back at sign-in
+  await tid('email').fill(email);
+  await tid('password').fill('correct horse battery staple');
+  await tid('sign-in').click();
+  await tid('form-error').waitFor({ timeout: 20000 });
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
-  console.log(`SMOKE OK: ${REPORT_MONTH} spent ${EXPECT_SPENT}; cash receipt saved; chat stream read; CSV has ${csv.trim().split('\n').length - 1} rows`);
+  console.log(`SMOKE OK: ${REPORT_MONTH} spent ${EXPECT_SPENT}; cash receipt saved; chat stream read; settings export, privacy page, recovery codes, account deleted; CSV has ${csv.trim().split('\n').length - 1} rows`);
 } finally {
   await browser.close();
 }
