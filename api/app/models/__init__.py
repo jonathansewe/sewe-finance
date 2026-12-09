@@ -44,6 +44,7 @@ from app.models.auth import (  # noqa: E402
 )
 from app.models.banking import Account, BankCsvMapping, Import, Transaction  # noqa: E402
 from app.models.categories import Category, CategoryRule  # noqa: E402
+from app.models.chat import ChatMessage, ChatUsage  # noqa: E402
 from app.models.receipts import Receipt  # noqa: E402
 from app.models.user import User, UserSettings  # noqa: E402
 
@@ -52,6 +53,8 @@ __all__ = [
     "AuthSession",
     "BankCsvMapping",
     "Category",
+    "ChatMessage",
+    "ChatUsage",
     "CategoryRule",
     "Base",
     "EmailVerificationCode",
