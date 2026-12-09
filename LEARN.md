@@ -238,3 +238,48 @@ PDF. A browser robot now checks the whole app on every push.
 worked out by hand. Add one more row to `report_fixture.csv` (say, a
 $9.99 coffee on Oct 20), redo the sum by hand, update the expected numbers,
 and run the tests. If they disagree with you, find out who's right.
+
+---
+
+## M6 · Receipts
+
+**What we built.** The Receipt tab. Take a photo (or pick one); the app
+cleans it, stores it privately, and asks Claude to read the store, total and
+date. You check every field, then say what the receipt is: a **cash**
+purchase (adds one expense to a "Cash" account), a **card** purchase already
+in your accounts (links to that charge, adds nothing), or just a receipt to keep.
+If the AI can't read it, the fields are blank and you type them.
+
+**Files**
+
+| File | What it does |
+|---|---|
+| `api/app/services/receipts.py` | Scan, confirm, candidates, draft cleanup, and `match_receipt_to_transaction` (your exercise). |
+| `api/app/services/images.py` | Rotates the photo upright, shrinks it to 2,000 px, strips GPS and other metadata. |
+| `api/app/services/storage.py` | Where photos live: Cloudflare R2 in production, memory locally; 5-minute signed links. |
+| `api/app/ai/anthropic_provider.py`, `prompts/receipt_v1.py` | Sends the photo to Claude and gets JSON back through a schema; any failure means "no reading". |
+| `api/app/routers/receipts.py` | `/receipts/scan`, `PATCH`, `confirm`, `image-url`. Reads the upload by hand (size checked first). |
+| `app/app/(tabs)/receipt.tsx` | The screen: photo, review form, card-charge matches, save buttons. |
+| `app/lib/photos.ts` | Camera and photo library through `expo-image-picker`; the 10 MB check and permission errors. |
+| `app/lib/money.ts` | `parseDollars` and `parseIsoDate`: what you typed → cents / a real date, or refused. |
+
+**New concepts**
+
+- **Object storage and signed URLs:** photos don't belong in the database or on the server's disk. They go into a private R2 bucket, and the app gets a link that works for 5 minutes (`services/storage.py`). Someone who finds the link tomorrow finds nothing.
+- **Metadata (EXIF):** a phone photo secretly carries where and when it was taken. We rebuild the image from its pixels only, so none of that is saved (`services/images.py`).
+- **Idempotent confirm:** "Save" changes a draft to confirmed with one `UPDATE ... WHERE status = 'draft'`. If you tap twice, the second one matches zero rows and is refused, so you can't get two expenses (`services/receipts.py: confirm`).
+
+**Commands**
+
+| Command | What it does |
+|---|---|
+| `uv run pytest tests/test_receipts.py` | Scan, cash, match, limits and the 7-day cleanup, with a fake AI and an in-memory store. |
+| `uv run pytest tests/test_images_storage.py` | Photo cleaning, plus R2 against a pretend S3 (`moto`). |
+| `npx jest receipt-flow` | The screen's flows with a fake API. |
+| `uv run pytest ../exercises/M6` | Your `match_receipt_to_transaction` against the exercise tests. |
+
+**Try it.** In `tests/test_receipts.py`, find the test about the card
+receipt and bank row. Add a second charge with the same amount two days
+later, and predict which one gets linked before you run it. Then change
+`MATCH_DAYS` to 1 and see which tests break and why.
+

@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     ai_model_fast: str = "claude-haiku-5-5"
     ai_model_smart: str = "claude-sonnet-5-5"
 
+    # --- Receipt images (D-04): Cloudflare R2. Empty = in-memory store (dev). ---
+    r2_account_id: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket: str = ""
+
     # The same variable uvicorn reads for --forwarded-allow-ips (D-36).
     # Only these peers may set the client IP through X-Forwarded-For.
     forwarded_allow_ips: str = "127.0.0.1"
