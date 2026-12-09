@@ -4,7 +4,7 @@ A personal-finance app that reads your bank statements, sorts every
 transaction with rules and AI, and answers questions about your money.
 Read-only: it never moves money.
 
-**Status:** milestone M2 (auth and security) of 9. See [`docs/SPEC.md`](docs/SPEC.md) for
+**Status:** milestone M3 (statement import) of 9. See [`docs/SPEC.md`](docs/SPEC.md) for
 the full plan and [`LEARN.md`](LEARN.md) for a plain-English tour of the code.
 
 ```
@@ -72,7 +72,7 @@ cd app && npm test
 Exercises (reference solutions, as CI runs them):
 
 ```bash
-cd api && SOLUTION=reference uv run pytest ../exercises/M2
+cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3
 cd app && SOLUTION=reference npx jest --selectProjects exercises
 ```
 

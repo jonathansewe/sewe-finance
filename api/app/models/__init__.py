@@ -42,16 +42,21 @@ from app.models.auth import (  # noqa: E402
     RefreshTokenHistory,
     WebAuthnChallenge,
 )
+from app.models.banking import Account, BankCsvMapping, Import, Transaction  # noqa: E402
 from app.models.user import User, UserSettings  # noqa: E402
 
 __all__ = [
+    "Account",
     "AuthSession",
+    "BankCsvMapping",
     "Base",
     "EmailVerificationCode",
+    "Import",
     "Passkey",
     "RecoveryCode",
     "RefreshTokenHistory",
     "TableMixin",
+    "Transaction",
     "User",
     "UserSettings",
     "WebAuthnChallenge",
