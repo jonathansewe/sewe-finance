@@ -78,7 +78,8 @@
     "deleteButton": "Delete my account",
     "deleteTitle": "Delete your account?",
     "deleteConfirm": "Everything is erased right away: accounts, transactions, receipts, receipt photos and chat history. Enter your password to confirm.",
-    "deleteForever": "Delete everything"
+    "deleteForever": "Delete everything",
+    "privacyLink": "Privacy policy"
   },
   "languages": {
     "en": "English",
@@ -339,5 +340,26 @@
   "common": {
     "loading": "Loading…",
     "retry": "Try again"
+  },
+  "privacyPolicy": {
+    "title": "Privacy policy",
+    "updated": "Last updated December 9, 2026. SEWE Finance is a personal project, not a company, and nothing here is legal or financial advice.",
+    "back": "Back",
+    "s1h": "What this app is",
+    "s1p": "SEWE Finance reads bank statements that you import yourself, sorts the transactions, and answers questions about your spending. It is read-only: it never connects to your bank and can never move money.",
+    "s2h": "What we store",
+    "s2p": "Your email address; your password, only as a one-way Argon2 hash; your authenticator secret, encrypted; the accounts, transactions, categories and rules you import or create; receipt photos you scan (location and camera data are removed and the image is shrunk); and your last 50 chat messages. We do not store your bank login, because we never ask for one.",
+    "s3h": "What the AI sees",
+    "s3p": "SEWE sends the AI only what it needs: masked descriptions to sort transactions, report totals to answer your questions, and a receipt image when you tap Scan. Names of people you pay are replaced with [PERSON]. Your account numbers, passwords and full history never leave our servers.",
+    "s4h": "Who handles your data",
+    "s4p": "The app runs on services that process data for us: Render (the server), Neon (the database), Vercel (the web app files), Cloudflare (receipt photos and encrypted backups), Resend (sign-in emails) and Anthropic (the AI, for what section 3 describes). Each receives only what its job needs. We do not sell your data and we show no ads.",
+    "s5h": "Cookies and tracking",
+    "s5p": "The web app keeps one sign-in cookie so you stay signed in. There are no advertising or analytics trackers.",
+    "s6h": "Your control",
+    "s6p": "In Settings you can export everything as a zip file, sign out other devices, and delete your account. Deleting erases your rows and receipt photos immediately after you confirm your password.",
+    "s7h": "Backups",
+    "s7p": "An encrypted copy of the database is made every night and kept for 30 days. After you delete your account, your data disappears from backups when they expire, within 30 days.",
+    "s8h": "Questions and changes",
+    "s8p": "Open an issue on this project's GitHub page with any question. If this policy changes in a way that matters, the date above changes and the app will say so."
   }
 }

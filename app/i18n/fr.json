@@ -78,7 +78,8 @@
     "deleteButton": "Supprimer mon compte",
     "deleteTitle": "Supprimer votre compte ?",
     "deleteConfirm": "Tout est effacé immédiatement : comptes, transactions, reçus, photos de reçus et historique du chat. Saisissez votre mot de passe pour confirmer.",
-    "deleteForever": "Tout supprimer"
+    "deleteForever": "Tout supprimer",
+    "privacyLink": "Politique de confidentialité"
   },
   "languages": {
     "en": "English",
@@ -339,5 +340,26 @@
   "common": {
     "loading": "Chargement…",
     "retry": "Réessayer"
+  },
+  "privacyPolicy": {
+    "title": "Politique de confidentialité",
+    "updated": "Dernière mise à jour le 9 décembre 2026. SEWE Finance est un projet personnel, pas une entreprise, et rien ici ne constitue un conseil juridique ou financier.",
+    "back": "Retour",
+    "s1h": "Ce qu'est cette application",
+    "s1p": "SEWE Finance lit les relevés bancaires que vous importez vous-même, classe les transactions et répond à vos questions sur vos dépenses. Elle est en lecture seule : elle ne se connecte jamais à votre banque et ne peut jamais déplacer d'argent.",
+    "s2h": "Ce que nous conservons",
+    "s2p": "Votre adresse e-mail ; votre mot de passe, uniquement sous forme de hachage Argon2 irréversible ; votre secret d'authentification, chiffré ; les comptes, transactions, catégories et règles que vous importez ou créez ; les photos de reçus que vous scannez (localisation et données de l'appareil retirées, image réduite) ; et vos 50 derniers messages de chat. Nous ne conservons pas vos identifiants bancaires, car nous ne les demandons jamais.",
+    "s3h": "Ce que voit l'IA",
+    "s3p": "SEWE n'envoie à l'IA que le nécessaire : des libellés masqués pour classer les transactions, les totaux des rapports pour répondre à vos questions, et l'image d'un reçu quand vous touchez Scanner. Les noms des personnes que vous payez sont remplacés par [PERSON]. Vos numéros de compte, mots de passe et tout votre historique ne quittent jamais nos serveurs.",
+    "s4h": "Qui traite vos données",
+    "s4p": "L'application s'appuie sur des services qui traitent des données pour nous : Render (le serveur), Neon (la base de données), Vercel (les fichiers de l'application web), Cloudflare (photos de reçus et sauvegardes chiffrées), Resend (e-mails de connexion) et Anthropic (l'IA, pour ce que décrit la section 3). Chacun ne reçoit que ce que sa tâche exige. Nous ne vendons pas vos données et n'affichons aucune publicité.",
+    "s5h": "Cookies et suivi",
+    "s5p": "L'application web utilise un seul cookie de connexion pour que vous restiez connecté. Il n'y a aucun traceur publicitaire ou d'analyse.",
+    "s6h": "Votre contrôle",
+    "s6p": "Dans Réglages, vous pouvez exporter toutes vos données en fichier zip, déconnecter les autres appareils et supprimer votre compte. La suppression efface vos données et photos de reçus immédiatement après confirmation de votre mot de passe.",
+    "s7h": "Sauvegardes",
+    "s7p": "Une copie chiffrée de la base de données est faite chaque nuit et conservée 30 jours. Après la suppression de votre compte, vos données disparaissent des sauvegardes à leur expiration, dans un délai de 30 jours.",
+    "s8h": "Questions et modifications",
+    "s8p": "Ouvrez un ticket sur la page GitHub de ce projet pour toute question. Si cette politique change de façon importante, la date ci-dessus change et l'application vous le signalera."
   }
 }

@@ -8,7 +8,7 @@
  */
 
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -126,6 +126,9 @@ export default function SettingsScreen() {
       </Card>
       <Text style={[styles.section, { color: colors.muted }]}>{t('settings.danger')}</Text>
       <DeleteAccount />
+      <Link href="/privacy" style={[styles.privacy, { color: colors.accentText }]} testID="privacy-link">
+        {t('settings.privacyLink')}
+      </Link>
       <Text style={[styles.version, { color: colors.muted }]}>
         {t('settings.version', { version: Constants.expoConfig?.version ?? '0.0.0' })}
       </Text>
@@ -139,5 +142,6 @@ const styles = StyleSheet.create({
   field: { gap: 8 },
   label: { fontFamily: fonts.bodySemi, fontSize: 14 },
   value: { fontFamily: fonts.body, fontSize: size.small },
+  privacy: { fontFamily: fonts.bodySemi, fontSize: size.small, textAlign: 'center', paddingVertical: 4 },
   version: { fontFamily: fonts.body, fontSize: 11, textAlign: 'center' },
 });

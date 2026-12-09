@@ -82,6 +82,9 @@ export default function SignUpScreen() {
           {t('auth.signIn')}
         </Link>
       </Text>
+      <Link href="/privacy" style={{ color: colors.muted, textAlign: 'center' }} testID="privacy-link">
+        {t('settings.privacyLink')}
+      </Link>
     </Screen>
   );
 }
