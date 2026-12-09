@@ -133,3 +133,25 @@ def test_another_users_register_challenge_cannot_be_used(web: TestClient, outbox
 def test_registering_needs_sign_in(web: TestClient) -> None:
     # The web client sends an allowed Origin, so only the missing sign-in stops it.
     assert web.post(f"{BASE}/register/options").status_code == 401
+
+
+def test_passkeys_are_listed_and_removed_only_by_their_owner(
+    web: TestClient, outbox: Outbox
+) -> None:
+    mine = _signed_in(web, outbox)
+    other = _signed_in(web, outbox, "kim@example.com")
+    device = SoftAuthenticator()
+    _register(web, mine, device)
+
+    items = web.get(BASE, headers=bearer(mine)).json()
+    assert [(p["label"], p["last_used_at"]) for p in items] == [("Laptop", None)]
+    assert web.get(BASE, headers=bearer(other)).json() == []
+
+    # Someone else's passkey looks exactly like one that doesn't exist.
+    r = web.delete(f"{BASE}/{items[0]['id']}", headers=bearer(other))
+    assert r.status_code == 404 and r.json()["error"]["code"] == "passkey_not_found"
+    assert _login(web, device).status_code == 200
+
+    assert web.delete(f"{BASE}/{items[0]['id']}", headers=bearer(mine)).status_code == 204
+    assert web.get(BASE, headers=bearer(mine)).json() == []
+    assert _login(web, device).status_code == 400  # the removed key no longer signs in

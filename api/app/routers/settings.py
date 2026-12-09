@@ -8,14 +8,16 @@ so an older account can never get a 500 here.
 
 from typing import cast
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import clock
 from app.db import get_session
 from app.models import User, UserSettings
 from app.schemas.settings import Language, SettingsOut, SettingsPatch, Theme
-from app.security.deps import get_current_user
+from app.security.deps import get_current_user, require_totp
+from app.services.export_bundle import build_export_bundle, load_user_data
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -54,3 +56,22 @@ def patch_settings(
         row.language = body.language
     db.commit()
     return _out(row)
+
+
+@router.get("/export")
+def export_everything(
+    user: User = Depends(require_totp),  # noqa: B008
+    db: Session = Depends(get_session),  # noqa: B008
+) -> Response:
+    """All of the user's data as a zip: data.json and transactions.csv (SPEC 7.6)."""
+    now = clock.utcnow()
+    filename = f"sewe-export-{now.date().isoformat()}.zip"
+    body = build_export_bundle(load_user_data(db, user, now.isoformat()))
+    return Response(
+        content=body,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",  # financial data: never cache
+        },
+    )
