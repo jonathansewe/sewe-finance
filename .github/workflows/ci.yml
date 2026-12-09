@@ -81,3 +81,66 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cd legacy && python3 categorize.py
+
+  e2e:
+    # Not one of the 4 checks branch protection requires (D-68): it needs a
+    # browser download and the whole stack, so it may be slower to start.
+    name: E2E smoke (Playwright)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sewe
+          POSTGRES_PASSWORD: sewe
+          POSTGRES_DB: sewe
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sewe -d sewe"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://sewe:sewe@localhost:5432/sewe
+      APP_ENV: local
+      EMAIL_PROVIDER: console
+      ALLOWED_ORIGINS: http://localhost:8081
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Start the API (console email sender logs codes to api.log)
+        working-directory: api
+        run: |
+          uv sync --locked
+          uv run alembic upgrade head
+          nohup uv run uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          until curl -sf http://localhost:8000/api/v1/health; do sleep 1; done
+      - name: Build and serve the web app
+        working-directory: app
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx expo export --platform web
+          nohup node e2e/serve.mjs > "$RUNNER_TEMP/web.log" 2>&1 &
+          until curl -sf http://localhost:8081 > /dev/null; do sleep 1; done
+      - name: Sign up, import, check the Reports total, export CSV
+        working-directory: app
+        env:
+          API_LOG: ${{ runner.temp }}/api.log
+          FIXTURE: ${{ github.workspace }}/api/tests/fixtures/report_fixture.csv
+          EXPECT_SPENT: "$130.11"
+          REPORT_MONTH: October 2026
+          OUT: ${{ runner.temp }}/e2e
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: ${{ runner.temp }}/e2e
+          if-no-files-found: ignore
