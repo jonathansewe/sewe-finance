@@ -1470,3 +1470,32 @@ The **end-to-end** accuracy with the real model is measured by `api/scripts/eval
 - Delete uses a red `danger` button; native export says "web only" (D-69 pattern) instead of pretending to work.
 
 **Rejected alternative.** *One big screen-level loader:* a single failed request would hide everything, including Sign out.
+
+## D-83 · Backups: encrypted, off-site, and the silence is the alarm
+*2026-12-09 · SPEC 10 M9, D-20 · `.github/workflows/backup.yml`*
+
+**Decision.**
+- A nightly GitHub Action runs `pg_dump` (plain SQL, restorable anywhere with `psql`), gzips, encrypts with `openssl enc -aes-256-cbc -pbkdf2 -iter 600000`, and uploads to a **separate private R2 bucket** with its own bucket-scoped token. The passphrase lives only in GitHub Secrets and the owner's password manager.
+- Success pings Healthchecks.io; failure pings its `/fail` URL. **A missing ping is also a failure** (grace 2h), so a workflow that never runs (disabled schedule, deleted secret) still raises the alarm.
+- A dump under 2 KB fails the job: it means `pg_dump` produced nothing useful.
+- Retention is an R2 **lifecycle rule** (30 days), not code. The privacy policy promises "30 days", so the two must change together.
+
+**Reason.** Neon Free keeps only a short restore window (D-03). Backups of financial data in a bucket must not be readable by anyone who gets bucket access. Alerting on *absence* catches the failures nobody sees.
+
+**Rejected alternatives.** *Neon branches as backups:* same provider, same account, same blast radius. *`pg_dump -Fc` custom format:* smaller, but needs a matching `pg_restore`; plain SQL is the format most likely to still open in five years.
+
+## D-84 · `validate_production_settings` is a pure function
+*2026-12-09 · SPEC 10 M9 · `api/app/config.py`*
+
+**Decision.** The production safety checks moved out of the pydantic validator into `validate_production_settings(settings) -> list[str]`; `Settings` calls it and refuses to start if the list is not empty. Behavior is unchanged (the existing config tests still pass). It reports **every** problem at once.
+
+**Reason.** A pure function is testable without environment variables, and is the M9 exercise. Naming all problems at once saves a redeploy per mistake.
+
+## D-85 · The privacy policy is app text, not a legal template
+*2026-12-09 · SPEC 10 M9 · `app/app/privacy.tsx`, `privacyPolicy.*` in `app/i18n/*.json`*
+
+**Decision.** `/privacy` is a public route (outside the auth groups), in EN/FR/ES, linked from sign-in, sign-up and Settings. Each statement describes something the code does today (Argon2 hash, EXIF removal, last 50 chat messages, the 6.4 AI sentence, 30-day backups, one cookie, no analytics). The contact line points to the project's GitHub issues rather than an email address, so no personal contact detail is published.
+
+**Reason.** A policy that promises more than the code does is worse than none. It is plain-language, not legal advice, and says so.
+
+**Rejected alternative.** *A generated boilerplate policy:* it would describe things this app doesn't do.
