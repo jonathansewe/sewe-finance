@@ -65,11 +65,17 @@ def _migrated_database() -> None:
 def _empty_tables() -> Iterator[None]:
     yield
     from app.models import Base
+    from app.services.builtin_categories import BUILTINS
 
     names = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
     engine = create_engine(TEST_DATABASE_URL)
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {names} CASCADE"))
+        # The built-in categories are seed data (migration 0004): put them back.
+        conn.execute(
+            text("INSERT INTO categories (id, name_key, kind, color) VALUES (:i, :k, :d, :c)"),
+            [{"i": b.id, "k": b.key, "d": b.kind, "c": b.color} for b in BUILTINS],
+        )
     engine.dispose()
 
 
