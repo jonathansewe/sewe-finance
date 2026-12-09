@@ -36,6 +36,7 @@
     "eslint-config-expo": "^58.0.4",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.14",
+    "playwright": "1.63.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -47,7 +48,9 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --selectProjects app",
     "test:exercises": "SOLUTION=reference jest --selectProjects exercises",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "e2e": "node e2e/smoke.mjs",
+    "serve:web": "node e2e/serve.mjs"
   },
   "private": true,
   "jest": {

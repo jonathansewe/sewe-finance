@@ -21,6 +21,12 @@ import {
   usesRefreshCookie,
 } from './tokens';
 
+function reportQuery(p: ReportParams): string {
+  const query = new URLSearchParams({ period: p.period, on: p.on });
+  if (p.category) query.set('category', p.category);
+  return query.toString();
+}
+
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1';
 
 export class ApiError extends Error {
@@ -130,6 +136,35 @@ export type Category = {
 };
 export type RuleSuggestion = { match_type: 'contains'; pattern: string; matching_count: number };
 export type TransactionPage = { items: Transaction[]; page: number; has_more: boolean };
+// --- Reports (M5) ---
+export type ReportPeriod = 'day' | 'week' | 'month' | 'year';
+export type ReportParams = { period: ReportPeriod; on: string; category?: string };
+export type Summary = {
+  start: string;
+  end: string;
+  spent_cents: number;
+  income_cents: number;
+  net_cents: number;
+  transaction_count: number;
+};
+export type ByCategory = {
+  start: string;
+  end: string;
+  total_spent_cents: number;
+  items: { category_id: string | null; spent_cents: number; count: number }[];
+};
+export type TrendPoint = { start: string; end: string; spent_cents: number; income_cents: number };
+export type MerchantTotal = { merchant: string; spent_cents: number; count: number };
+export type Subscription = {
+  merchant: string;
+  description: string;
+  typical_amount_cents: number;
+  cadence_days: number;
+  last_seen_on: string;
+  next_expected_on: string;
+  count: number;
+};
+
 /** A picked file: a web File/Blob, or a native file URI. */
 export type UploadFile = { name: string; blob?: Blob; uri?: string; type?: string };
 
@@ -180,6 +215,14 @@ async function parse<T>(response: Response): Promise<T> {
     );
   }
   return data as T;
+}
+
+/** A file download (report export): same auth and refresh, returns a Blob. */
+export async function download(path: string): Promise<Blob> {
+  let response = await send(path, {}, true);
+  if (response.status === 401 && (await refreshSession())) response = await send(path, {}, true);
+  if (!response.ok) await parse<never>(response); // throws the API's ApiError
+  return response.blob();
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -306,6 +349,16 @@ export const api = {
       method: 'POST',
       body: { transaction_ids: transactionIds, category_id: categoryId },
     }),
+  reportSummary: (p: ReportParams) => request<Summary>(`/reports/summary?${reportQuery(p)}`),
+  reportByCategory: (p: ReportParams) =>
+    request<ByCategory>(`/reports/by-category?${reportQuery(p)}`),
+  reportTrend: (p: ReportParams) =>
+    request<{ items: TrendPoint[] }>(`/reports/trend?${reportQuery(p)}&count=6`),
+  reportTopMerchants: (p: ReportParams) =>
+    request<{ items: MerchantTotal[] }>(`/reports/top-merchants?${reportQuery(p)}`),
+  subscriptions: () => request<Subscription[]>('/reports/subscriptions'),
+  exportReport: (format: 'csv' | 'pdf', p: ReportParams) =>
+    download(`/reports/export?format=${format}&${reportQuery(p)}`),
   createRule: (pattern: string, categoryId: string) =>
     request<{ recategorized: number }>('/category-rules', {
       method: 'POST',

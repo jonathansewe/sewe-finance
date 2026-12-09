@@ -4,7 +4,7 @@ A personal-finance app that reads your bank statements, sorts every
 transaction with rules and AI, and answers questions about your money.
 Read-only: it never moves money.
 
-**Status:** milestone M4 (categorization) of 9. See [`docs/SPEC.md`](docs/SPEC.md) for
+**Status:** milestone M5 (reports) of 9. See [`docs/SPEC.md`](docs/SPEC.md) for
 the full plan and [`LEARN.md`](LEARN.md) for a plain-English tour of the code.
 
 ```
@@ -72,8 +72,14 @@ cd app && npm test
 Exercises (reference solutions, as CI runs them):
 
 ```bash
-cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4
+cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5
 cd app && SOLUTION=reference npx jest --selectProjects exercises
 ```
 
-CI runs both, plus lint and type checks, on every push (`.github/workflows/ci.yml`).
+End-to-end smoke test (API and web app running; see `.github/workflows/ci.yml` for the exact setup):
+
+```bash
+cd app && API_LOG=/path/to/api.log FIXTURE=../api/tests/fixtures/report_fixture.csv EXPECT_SPENT='$130.11' REPORT_MONTH='October 2026' npm run e2e
+```
+
+CI runs all of it, plus lint and type checks, on every push (`.github/workflows/ci.yml`).
