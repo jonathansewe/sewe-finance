@@ -46,7 +46,39 @@
     "security": "SECURITY",
     "signedInAs": "Signed in as {{email}}",
     "twoFactorOn": "Authenticator app (TOTP): on",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "data": "DATA",
+    "dataBody": "Your statements and receipts stay in your account until you delete it.",
+    "importStatement": "Import a statement",
+    "exportAll": "Export all my data (zip)",
+    "sessions": "Active sessions",
+    "thisDevice": "this device",
+    "lastSeen": "Last used {{date}}",
+    "revoke": "Revoke",
+    "passkeys": "Passkeys",
+    "passkeysNone": "No passkeys yet.",
+    "passkeysWebOnly": "Passkeys can be added from the web app.",
+    "addPasskey": "Add a passkey",
+    "passkeyDefaultLabel": "This browser",
+    "addedOn": "Added {{date}}",
+    "remove": "Remove",
+    "recovery": "Recovery codes",
+    "recoveryBody": "Ten one-time codes for when you lose your authenticator app. Making new ones cancels the old ones.",
+    "recoveryNewButton": "Make new recovery codes",
+    "recoveryAsk": "Enter a current code from your authenticator app.",
+    "recoveryMake": "Make new codes",
+    "recoveryNew": "Save these now. They are shown only once, and the old codes no longer work.",
+    "recoverySaved": "I've saved them",
+    "ai": "AI",
+    "aiProvider": "AI provider: SEWE AI",
+    "aiByoKey": "Bring your own key: coming soon.",
+    "aiPrivacy": "SEWE sends the AI only what it needs: masked descriptions to sort transactions, report totals to answer your questions, and a receipt image when you tap Scan. Names of people you pay are replaced with [PERSON]. Your account numbers, passwords and full history never leave our servers.",
+    "danger": "DELETE ACCOUNT",
+    "deleteBody": "Erases your account, transactions, receipts and photos. This can't be undone. Export your data first if you want a copy.",
+    "deleteButton": "Delete my account",
+    "deleteTitle": "Delete your account?",
+    "deleteConfirm": "Everything is erased right away: accounts, transactions, receipts, receipt photos and chat history. Enter your password to confirm.",
+    "deleteForever": "Delete everything"
   },
   "languages": {
     "en": "English",
@@ -149,7 +181,9 @@
     "receipt_not_found": "That receipt isn't there anymore.",
     "camera_denied": "SEWE can't use the camera. Allow it in your settings, or choose From Photos.",
     "ai_unavailable": "The AI isn't available right now. Try again in a moment, or use the Reports tab.",
-    "chat_limit": "That's the limit of 50 questions per day. Try again tomorrow."
+    "chat_limit": "That's the limit of 50 questions per day. Try again tomorrow.",
+    "storage_unavailable": "Couldn't delete your files right now. Nothing was deleted; try again.",
+    "passkey_not_found": "That passkey is already gone."
   },
   "import": {
     "title": "Import a statement",
@@ -301,5 +335,9 @@
     "send": "Send",
     "clear": "Clear conversation",
     "notice": "Educational information only, not financial advice. SEWE sends the AI only report totals and masked merchant names."
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again"
   }
 }

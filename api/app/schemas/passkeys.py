@@ -6,6 +6,7 @@ WebAuthn spec's, so they're plain dicts here and py_webauthn validates them.
 """
 
 import uuid
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -25,6 +26,11 @@ class PasskeyRegisterVerifyRequest(BaseModel):
 class PasskeyOut(BaseModel):
     id: uuid.UUID
     label: str
+
+
+class PasskeyItem(PasskeyOut):
+    created_at: datetime
+    last_used_at: datetime | None
 
 
 class PasskeyLoginVerifyRequest(BaseModel):

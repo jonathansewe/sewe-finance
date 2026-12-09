@@ -188,6 +188,16 @@ export type ReceiptConfirm = {
   category_id?: string | null;
 };
 
+// --- Settings (M8) ---
+export type SessionInfo = {
+  id: string;
+  device: string;
+  created_at: string;
+  last_seen_at: string;
+  current: boolean;
+};
+export type PasskeyInfo = { id: string; label: string; created_at: string; last_used_at: string | null };
+
 // --- Chat (M7) ---
 export type ChatMessage = {
   id: string;
@@ -458,4 +468,15 @@ export const api = {
   // --- Chat (M7) ---
   chatHistory: () => request<{ items: ChatMessage[] }>('/chat/history'),
   clearChat: () => request<void>('/chat/history', { method: 'DELETE' }),
+
+  // --- Settings (M8) ---
+  sessions: () => request<SessionInfo[]>('/sessions'),
+  revokeSession: (id: string) => request<void>(`/sessions/${id}`, { method: 'DELETE' }),
+  passkeys: () => request<PasskeyInfo[]>('/auth/passkey'),
+  removePasskey: (id: string) => request<void>(`/auth/passkey/${id}`, { method: 'DELETE' }),
+  regenerateRecoveryCodes: (totpCode: string) =>
+    post<{ recovery_codes: string[] }>('/auth/recovery/regenerate', { totp_code: totpCode }, true),
+  exportEverything: () => download('/settings/export'),
+  deleteAccount: (password: string) =>
+    request<void>('/me', { method: 'DELETE', body: { password } }),
 };
