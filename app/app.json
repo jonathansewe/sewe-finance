@@ -28,7 +28,14 @@
       "expo-font",
       "expo-localization",
       "expo-asset",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SEWE Finance reads receipts you choose from your photos.",
+          "cameraPermission": "SEWE Finance uses the camera only when you tap Take photo."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

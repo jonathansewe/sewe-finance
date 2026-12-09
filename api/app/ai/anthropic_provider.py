@@ -9,6 +9,7 @@ Errors are logged and return "no idea": an import must never fail because
 the AI is down. The SDK already retries 429/5xx twice.
 """
 
+import base64
 import json
 import logging
 from typing import Any
@@ -16,8 +17,8 @@ from typing import Any
 import anthropic
 from anthropic.types import TextBlock
 
-from app.ai.prompts import categorize_v1
-from app.ai.provider import AiItem
+from app.ai.prompts import categorize_v1, receipt_v1
+from app.ai.provider import AiItem, ReceiptReading
 
 log = logging.getLogger("sewe.ai")
 
@@ -45,9 +46,12 @@ def _schema(categories: list[str]) -> dict[str, Any]:
 
 
 class AnthropicProvider:
-    def __init__(self, api_key: str, model: str, client: Any = None) -> None:
+    def __init__(
+        self, api_key: str, model: str, client: Any = None, smart_model: str = "claude-sonnet-5-5"
+    ) -> None:
         self.model = model
-        self.client = client or anthropic.Anthropic(api_key=api_key, timeout=30.0)
+        self.smart_model = smart_model
+        self.client = client or anthropic.Anthropic(api_key=api_key, timeout=60.0)
 
     def categorize(self, items: list[AiItem], categories: list[str]) -> dict[str, str]:
         payload = json.dumps(
@@ -76,6 +80,9 @@ class AnthropicProvider:
                 return {k: v for k, v in results.items() if v != "Uncategorized"}
             log.warning("ai_answer_unusable_retrying")
         return {}  # pragma: no cover - the loop always returns
+
+    def read_receipt(self, jpeg: bytes) -> ReceiptReading | None:
+        return read_receipt(self, jpeg)
 
     def _ask(self, payload: str, categories: list[str]) -> list[dict[str, str]] | None:
         try:
@@ -110,3 +117,88 @@ class AnthropicProvider:
             return [r for r in results if isinstance(r, dict)]
         except (ValueError, KeyError, TypeError):
             return []  # unusable: the caller retries once
+
+
+_NULLABLE_TEXT = {"anyOf": [{"type": "string"}, {"type": "null"}]}
+RECEIPT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "merchant": _NULLABLE_TEXT,
+        "total": _NULLABLE_TEXT,
+        "date": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+        "payment_method": {"type": "string", "enum": ["cash", "card", "unknown"]},
+        "line_items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"description": {"type": "string"}, "amount": {"type": "string"}},
+                "required": ["description", "amount"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["merchant", "total", "date", "payment_method", "line_items"],
+    "additionalProperties": False,
+}
+
+
+def read_receipt(provider: AnthropicProvider, jpeg: bytes) -> ReceiptReading | None:
+    """Claude Sonnet 5.5 reads the photo into RECEIPT_SCHEMA (D-71).
+
+    `fallbacks: "default"` (beta server-side-fallback-2026-07-01) lets the API
+    retry a safety refusal on a suitable model inside the same call; a
+    refusal that survives it, or any API error, means "no reading", and the
+    user fills the form in by hand.
+    """
+    try:
+        response = provider.client.beta.messages.create(
+            model=provider.smart_model,
+            max_tokens=4096,
+            system=receipt_v1.SYSTEM,
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "image",
+                            "source": {
+                                "type": "base64",
+                                "media_type": "image/jpeg",
+                                "data": base64.standard_b64encode(jpeg).decode(),
+                            },
+                        },
+                        {"type": "text", "text": receipt_v1.USER},
+                    ],
+                }
+            ],
+            output_config={
+                "effort": "low",
+                "format": {"type": "json_schema", "schema": RECEIPT_SCHEMA},
+            },
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
+    except anthropic.APIError as exc:
+        log.warning("ai_receipt_error", extra={"error": type(exc).__name__})
+        return None
+    if response.stop_reason in ("refusal", "max_tokens"):
+        log.warning("ai_receipt_stopped", extra={"stop_reason": response.stop_reason})
+        return None
+    text = next((getattr(b, "text", "") for b in response.content if b.type == "text"), "")
+    try:
+        data = json.loads(text)
+        items = [
+            {"description": str(i["description"]), "amount": str(i["amount"])}
+            for i in data.get("line_items", [])
+        ]
+        return ReceiptReading(
+            merchant=data.get("merchant"),
+            total=data.get("total"),
+            date=data.get("date"),
+            payment_method=data.get("payment_method"),
+            line_items=items,
+            raw=data,
+        )
+    except (ValueError, KeyError, TypeError, AttributeError):
+        log.warning("ai_receipt_unusable")
+        return None
