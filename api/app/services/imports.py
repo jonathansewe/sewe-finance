@@ -22,6 +22,7 @@ from app import clock
 from app.errors import ApiError
 from app.models import Account, BankCsvMapping, Import, Transaction, User
 from app.schemas.banking import MappingRequiredOut, PreviewOut, PreviewRow
+from app.services.categorizer import apply_rules, builtin_rule_specs, categorize, user_rule_specs
 from app.services.dedupe import DedupeInput, compute_dedupe_hashes
 from app.services.parsers import StatementError, decode_text, detect_file_type
 from app.services.parsers.csv_parser import (
@@ -131,6 +132,7 @@ def preview(
     db.add(record)
     db.commit()
     duplicates = sum(1 for r in parsed.rows if r["dedupe_hash"] in existing)
+    user_rules, builtins = user_rule_specs(db, user), builtin_rule_specs()
     return PreviewOut(
         import_id=record.id,
         file_type=parsed.file_type,  # type: ignore[arg-type]
@@ -145,6 +147,8 @@ def preview(
                 description=r["description"],
                 amount_cents=r["amount_cents"],
                 is_duplicate=r["dedupe_hash"] in existing,
+                # Rules only: the AI runs after confirm, not on every preview.
+                category_id=categorize(r["description"], user_rules, builtins),
             )
             for r in parsed.rows[:PREVIEW_ROWS]
         ],
@@ -228,7 +232,10 @@ def _remember_mapping(
     )
 
 
-def confirm(db: Session, user: User, import_id: uuid.UUID) -> tuple[Import, Account]:
+def confirm(
+    db: Session, user: User, import_id: uuid.UUID
+) -> tuple[Import, Account, list[uuid.UUID]]:
+    """Returns the import, its account, and the new rows that no rule matched."""
     record = db.scalar(select(Import).where(Import.id == import_id, Import.user_id == user.id))
     if record is None:
         raise ApiError(404, "import_not_found", "No such import")
@@ -261,7 +268,7 @@ def confirm(db: Session, user: User, import_id: uuid.UUID) -> tuple[Import, Acco
         raise _format_locked(account)
 
     rows = record.pending_rows or []
-    inserted = 0
+    new_ids: list[uuid.UUID] = []
     if rows:
         result = db.execute(
             insert(Transaction)
@@ -285,7 +292,8 @@ def confirm(db: Session, user: User, import_id: uuid.UUID) -> tuple[Import, Acco
             .on_conflict_do_nothing(constraint="uq_transactions_account_dedupe")
             .returning(Transaction.id)
         )
-        inserted = len(result.all())
+        new_ids = [row[0] for row in result.all()]
+    inserted = len(new_ids)
     db.refresh(account)
     if record.statement_balance_on is not None and (
         account.statement_balance_on is None
@@ -294,11 +302,15 @@ def confirm(db: Session, user: User, import_id: uuid.UUID) -> tuple[Import, Acco
         account.statement_balance_cents = record.statement_balance_cents
         account.statement_balance_on = record.statement_balance_on
     recompute_balance(db, account)
+    # Rules run now (local and fast); what's left goes to the AI later.
+    new_rows = list(db.scalars(select(Transaction).where(Transaction.id.in_(new_ids))))
+    apply_rules(db, user, new_rows)
+    left_for_ai = [tx.id for tx in new_rows if tx.category_id is None]
     record.imported_count = inserted
     record.skipped_duplicate_count = len(rows) - inserted
     record.pending_rows = None
     db.commit()
-    return record, account
+    return record, account, left_for_ai
 
 
 def recompute_balance(db: Session, account: Account) -> None:

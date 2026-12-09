@@ -11,13 +11,14 @@ import json
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartParser
 
+from app.ai.provider import AiProvider, get_ai_provider
 from app.db import get_session
 from app.errors import ApiError
 from app.models import Import, User
@@ -25,6 +26,7 @@ from app.routers.accounts import account_out
 from app.schemas.banking import ConfirmOut, ImportOut, MappingRequiredOut, PreviewOut
 from app.security.deps import require_totp
 from app.services import imports as service
+from app.services.categorizer import run_ai_job
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
@@ -103,10 +105,16 @@ async def preview_import(
 @router.post("/{import_id}/confirm", response_model=ConfirmOut)
 def confirm_import(
     import_id: uuid.UUID,
+    background: BackgroundTasks,
     user: User = Depends(require_totp),  # noqa: B008
     db: Session = Depends(get_session),  # noqa: B008
+    ai: AiProvider = Depends(get_ai_provider),  # noqa: B008
 ) -> ConfirmOut:
-    record, account = service.confirm(db, user, import_id)
+    record, account, for_ai = service.confirm(db, user, import_id)
+    if for_ai:
+        # After the response: the user sees the report at once, and rows the
+        # AI categorizes show up on the next refresh (D-63).
+        background.add_task(run_ai_job, user.id, for_ai, ai)
     return ConfirmOut(
         import_id=record.id,
         imported=record.imported_count,

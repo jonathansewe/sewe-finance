@@ -48,6 +48,7 @@ class PreviewRow(BaseModel):
     description: str
     amount_cents: int
     is_duplicate: bool
+    category_id: uuid.UUID | None = None  # from rules; the AI runs after confirm
 
 
 class PreviewOut(BaseModel):
@@ -92,6 +93,9 @@ class ImportOut(BaseModel):
     created_at: datetime
 
 
+CategorySource = Literal["rule", "ai", "user"]
+
+
 class TransactionOut(BaseModel):
     id: uuid.UUID
     account_id: uuid.UUID
@@ -99,6 +103,8 @@ class TransactionOut(BaseModel):
     description: str
     amount_cents: int
     is_cash: bool
+    category_id: uuid.UUID | None = None  # None = Uncategorized
+    category_source: CategorySource | None = None
 
 
 class TransactionPage(BaseModel):

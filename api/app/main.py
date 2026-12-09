@@ -15,6 +15,7 @@ from app.errors import install_error_handlers
 from app.routers import (
     accounts,
     auth,
+    categories,
     health,
     imports,
     me,
@@ -32,7 +33,7 @@ API_PREFIX = "/api/v1"
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="SEWE Finance API", version="0.3.0")
+    app = FastAPI(title="SEWE Finance API", version="0.4.0")
     install_error_handlers(app)
     app.state.limiter = RateLimiter()
     # Middleware added last runs first. Order on the way in: CORS (answers
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
         accounts,
         imports,
         transactions,
+        categories,
     )
     for module in routers:
         app.include_router(module.router, prefix=API_PREFIX)
