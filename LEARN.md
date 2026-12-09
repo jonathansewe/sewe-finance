@@ -195,3 +195,46 @@ imports. You can also make your own categories ("Mom") and move many rows at onc
 there yet, with a test in `tests/test_masking_rules.py`. Then think about
 where it belongs in the list: what would go wrong if you put `"uber"`
 before `"uber eats"`?
+
+---
+
+## M5 · Reports
+
+**What we built.** The Reports tab: what you spent in a day, week, month or
+year, split by category in a bar chart, compared with the 5 periods before,
+your top merchants, and subscriptions found automatically (a charge that
+repeats every 7, 14, 30 or 365 days). You can download the period as CSV or
+PDF. A browser robot now checks the whole app on every push.
+
+**Files**
+
+| File | What it does |
+|---|---|
+| `api/app/services/reports.py` | Every total: periods, spent/income/net, by category, trend, top merchants, subscriptions (your exercise). |
+| `api/app/services/exports.py` | The CSV and PDF files, made from the same rows. |
+| `api/app/services/report_text.py` | EN/FR/ES words for exports; money formatted per language. |
+| `api/app/routers/reports.py` | `/reports/summary`, `by-category`, `trend`, `top-merchants`, `subscriptions`, `export`. |
+| `app/app/(tabs)/reports.tsx` | The Reports screen. |
+| `app/components/BarChart.tsx` | The bar chart, from plain Views. Screen readers hear one sentence. |
+| `app/lib/dates.ts` | Step a period back/forward; "October 2026" labels. |
+| `app/e2e/smoke.mjs`, `serve.mjs` | The browser robot (Playwright) and the tiny server it tests against. |
+
+**New concepts**
+
+- **Single source of truth:** one function computes "spent", and every screen (and, in M7, the AI) calls it. Two copies of a formula eventually disagree; one can't (`services/reports.py`).
+- **CSV injection:** a spreadsheet treats a cell starting with `=` as a formula, so a bank description like `=HYPERLINK(...)` could run when opened. We prefix such cells with `'` (`services/exports.py`).
+- **End-to-end test:** a real browser clicks through the real app against the real API and database. Slower than unit tests, but it catches the wiring bugs they can't (`app/e2e/smoke.mjs`).
+
+**Commands**
+
+| Command | What it does |
+|---|---|
+| `uv run pytest tests/test_reports.py` | The hand-computed totals, checked to the cent. |
+| `npx expo export --platform web` | Builds the web app into `dist/`, exactly what Vercel serves. |
+| `npm run e2e` (with the env vars in the README) | Runs the browser robot locally. |
+| `uv run pytest ../exercises/M5` | Your `detect_subscriptions` against the exercise tests. |
+
+**Try it.** In `tests/test_reports.py`, the docstring shows the October total
+worked out by hand. Add one more row to `report_fixture.csv` (say, a
+$9.99 coffee on Oct 20), redo the sum by hand, update the expected numbers,
+and run the tests. If they disagree with you, find out who's right.
