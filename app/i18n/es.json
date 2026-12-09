@@ -137,7 +137,10 @@
     "rule_pattern_too_long": "Los patrones tienen un límite de 200 caracteres.",
     "rule_pattern_unsupported": "No se admiten aserciones ni referencias hacia atrás en los patrones.",
     "rule_not_found": "Esa regla ya no existe.",
-    "transaction_not_found": "Esa transacción ya no existe."
+    "transaction_not_found": "Esa transacción ya no existe.",
+    "export_web_only": "Por ahora las exportaciones están disponibles en la app web.",
+    "period_invalid": "Ese rango de fechas no es válido.",
+    "period_dates_required": "Elige una fecha de inicio y de fin."
   },
   "import": {
     "title": "Importar un estado de cuenta",
@@ -212,5 +215,24 @@
     "moved": "{{count}} transacciones movidas.",
     "empty": "No hay transacciones aquí.",
     "more": "Mostrar más"
+  },
+  "reports": {
+    "day": "Día",
+    "week": "Semana",
+    "month": "Mes",
+    "year": "Año",
+    "previous": "Período anterior",
+    "next": "Período siguiente",
+    "spentIn": "Gastos · {{period}}",
+    "incomeNet": "Ingresos {{income}} · Neto {{net}}",
+    "empty": "Sin gastos en este período.",
+    "other": "Otros",
+    "trend": "Últimos 6 períodos",
+    "topMerchants": "Principales comercios",
+    "subscriptions": "Suscripciones detectadas",
+    "noSubscriptions": "Ninguna por ahora. Un cargo debe repetirse al menos dos veces.",
+    "cadence": "Cada {{days}} días · próximo el {{date}}",
+    "exportCsv": "Exportar CSV",
+    "exportPdf": "Exportar PDF"
   }
 }

@@ -137,7 +137,10 @@
     "rule_pattern_too_long": "Les motifs sont limités à 200 caractères.",
     "rule_pattern_unsupported": "Les assertions et références arrière ne sont pas acceptées.",
     "rule_not_found": "Cette règle n’existe plus.",
-    "transaction_not_found": "Cette transaction n’existe plus."
+    "transaction_not_found": "Cette transaction n’existe plus.",
+    "export_web_only": "Les exports sont disponibles dans l’app web pour l’instant.",
+    "period_invalid": "Cette période n’est pas valide.",
+    "period_dates_required": "Choisis une date de début et de fin."
   },
   "import": {
     "title": "Importer un relevé",
@@ -212,5 +215,24 @@
     "moved": "{{count}} transactions déplacées.",
     "empty": "Aucune transaction ici.",
     "more": "Afficher plus"
+  },
+  "reports": {
+    "day": "Jour",
+    "week": "Semaine",
+    "month": "Mois",
+    "year": "Année",
+    "previous": "Période précédente",
+    "next": "Période suivante",
+    "spentIn": "Dépenses · {{period}}",
+    "incomeNet": "Revenus {{income}} · Solde {{net}}",
+    "empty": "Aucune dépense sur cette période.",
+    "other": "Autres",
+    "trend": "6 dernières périodes",
+    "topMerchants": "Principaux marchands",
+    "subscriptions": "Abonnements détectés",
+    "noSubscriptions": "Aucun pour l’instant. Un prélèvement doit se répéter au moins deux fois.",
+    "cadence": "Tous les {{days}} jours · prochain le {{date}}",
+    "exportCsv": "Exporter en CSV",
+    "exportPdf": "Exporter en PDF"
   }
 }

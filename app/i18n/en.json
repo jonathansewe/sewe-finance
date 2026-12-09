@@ -137,7 +137,10 @@
     "rule_pattern_too_long": "Patterns are limited to 200 characters.",
     "rule_pattern_unsupported": "Lookaround and backreferences aren't supported in patterns.",
     "rule_not_found": "That rule no longer exists.",
-    "transaction_not_found": "That transaction no longer exists."
+    "transaction_not_found": "That transaction no longer exists.",
+    "export_web_only": "Exports are available in the web app for now.",
+    "period_invalid": "That date range isn't valid.",
+    "period_dates_required": "Pick a start and end date."
   },
   "import": {
     "title": "Import a statement",
@@ -212,5 +215,24 @@
     "moved": "{{count}} transactions moved.",
     "empty": "No transactions here.",
     "more": "Show more"
+  },
+  "reports": {
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "previous": "Previous period",
+    "next": "Next period",
+    "spentIn": "Spending · {{period}}",
+    "incomeNet": "Income {{income}} · Net {{net}}",
+    "empty": "No spending in this period.",
+    "other": "Other",
+    "trend": "Last 6 periods",
+    "topMerchants": "Top merchants",
+    "subscriptions": "Detected subscriptions",
+    "noSubscriptions": "None detected yet. A charge needs to repeat at least twice.",
+    "cadence": "Every {{days}} days · next {{date}}",
+    "exportCsv": "Export CSV",
+    "exportPdf": "Export PDF"
   }
 }
