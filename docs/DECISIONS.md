@@ -1213,3 +1213,55 @@ A statement needs only a handful of tags (STMTTRN, DTPOSTED, TRNAMT, FITID, NAME
 | A second confirm is a 409, and the format lock is set by a conditional UPDATE | Two tabs racing can't double-import or mix formats |
 | The import screen is a normal hidden route that resets every time it opens | In this Expo Router version, `href: null` *redirects away* from a tab route; tab screens stay mounted |
 | The TOTP QR SVG has no `class` attributes | React on web warned on every screen after sign-up |
+
+---
+
+# M4 decisions (categorization)
+
+## D-63 · Rules now, AI after the response
+*2026-12-09 · SPEC 7.1, 7.2*
+
+**Decision.**
+- The user's rules and the built-in keywords run **inside** confirm, so the import report already reflects them.
+- Rows no rule placed go to the AI in a **background task** after the response, with its own database session. They show up categorized on the next refresh.
+- The import preview shows **rule** categories only. The AI is not called per preview.
+- Without `ANTHROPIC_API_KEY` (local dev, CI), a null provider answers "don't know" and those rows stay Uncategorized.
+
+**Reason.** A 300-row statement is 6 AI batches, which would mean several seconds of waiting on "Import". Rules are instant and, on the labeled fixture, place 38 of 40 rows. Previews can be repeated (a wrong account, a new mapping), so calling the AI there would pay for answers that are thrown away. An AI outage must never block an import, so the background task can only add categories, never fail the request.
+
+**Rejected alternatives.** *AI inside the request:* slow imports, and a timeout risk on Render's free plan. *A job queue (Redis, Celery):* real infrastructure for a one-user app; FastAPI's background tasks are enough until there are many users.
+
+## D-64 · How the 85% target is measured
+*2026-12-09 · M4 "done when"*
+
+**Decision.** CI checks the parts that don't need a paid model:
+- The built-in keywords are **never wrong** on the 40-row labeled fixture, and place at least 85% of it (they place 38/40 = 95%).
+- The AI step gets exactly the rows rules couldn't place, and they arrive masked.
+- The provider sends the right request (model, `effort: low`, a JSON schema whose `category` is an enum of the user's names) and survives every failure mode (refusal, `max_tokens`, bad JSON retried once, 429, 5xx, network).
+
+The **end-to-end** accuracy with the real model is measured by `api/scripts/eval_categorizer.py`, which runs only with a key: `ANTHROPIC_API_KEY=… uv run python -m scripts.eval_categorizer`. It costs well under a cent. Not yet run: this build environment has no key (OPEN_QUESTIONS Q20).
+
+**Reason.** SPEC 11.1 forbids paid calls in CI, so a CI test of "85% with the model" could only test a fake against itself. Splitting the claim keeps each part honest: precision of the rules (CI), plumbing and safety (CI), model quality (the script, on demand).
+
+**Rejected alternative.** *A recorded-response fixture presented as the model's accuracy:* I had no real responses to record, and inventing them would fake the number.
+
+## D-65 · Categories: built-in rows with fixed ids, custom rows per user
+*2026-12-09 · SPEC 5*
+
+**Decision.**
+- 14 built-in categories are database rows with `user_id = NULL`, a `name_key` the app translates, and an id that is uuid5 of the key. Migration 0004 seeds them as literal rows.
+- Custom categories belong to one user. Their names must be unique per user (case-insensitive) and can't reuse a built-in's name. Built-ins can't be renamed or deleted (403 `category_builtin`).
+- "Uncategorized" is `category_id IS NULL`, not a row.
+- Deleting a custom category deletes its rules and un-categorizes its rows.
+- `category_source` is `rule`, `ai` or `user`. Rows set by hand (`user`) are never changed by a rule or the AI.
+
+**Reason.** Fixed ids let code, migrations and tests refer to "groceries" without a lookup. A migration that imported app code would change when the code changed, so the seed rows are literal. The AI chooses among English display names (built-in + custom), so names must be unambiguous.
+
+## D-66 · "Apply to all from this merchant?" = a `contains` rule on a merchant key
+*2026-12-09 · SPEC 7.2*
+
+**Decision.** After a hand correction, `PATCH /transactions/{id}` returns a `rule_suggestion`, but only if other rows would actually move. Its pattern is the **merchant key**: the normalized description without any word that holds a digit, cut to 5 words ("KEY FOOD #212" → "key food"). Saying yes creates a `contains` rule and immediately moves the matching rows, except those set by hand. The question appears in a bottom sheet, because a card at the top of a long list was off-screen in the browser test.
+
+**Reason.** Store numbers, reference ids and dates change between purchases; the merchant doesn't. A `contains` rule on that key catches next month's "KEY FOOD #48" too. Asking only when something would change avoids a pointless question.
+
+**Rejected alternative.** *An exact rule on the full description:* it would never match the next receipt from the same store.

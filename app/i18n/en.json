@@ -12,7 +12,8 @@
     "receipt": "Scan a receipt",
     "chat": "AI Chat",
     "settings": "Settings",
-    "import": "Import a statement"
+    "import": "Import a statement",
+    "transactions": "Transactions"
   },
   "theme": {
     "toggle": "Switch light or dark theme",
@@ -30,7 +31,8 @@
     "importShort": "+ Import",
     "fromTransactions": "Sum of imported transactions",
     "asOf": "Statement balance on {{date}}",
-    "loadError": "Couldn't load your accounts."
+    "loadError": "Couldn't load your accounts.",
+    "seeAll": "See all"
   },
   "placeholder": {
     "title": "Coming soon",
@@ -127,7 +129,15 @@
     "import_already_confirmed": "This import is already done.",
     "import_not_found": "This import has expired. Start again.",
     "account_not_found": "That account no longer exists.",
-    "length_required": "The upload failed. Try again."
+    "length_required": "The upload failed. Try again.",
+    "category_exists": "A category with this name already exists.",
+    "category_builtin": "Built-in categories can't be changed.",
+    "category_not_found": "That category no longer exists.",
+    "rule_pattern_invalid": "That pattern isn't valid.",
+    "rule_pattern_too_long": "Patterns are limited to 200 characters.",
+    "rule_pattern_unsupported": "Lookaround and backreferences aren't supported in patterns.",
+    "rule_not_found": "That rule no longer exists.",
+    "transaction_not_found": "That transaction no longer exists."
   },
   "import": {
     "title": "Import a statement",
@@ -169,5 +179,38 @@
     "signs": "Signs",
     "signsAsIs": "As in the file",
     "signsFlip": "Flip (purchases positive)"
+  },
+  "categories": {
+    "uncategorized": "Uncategorized",
+    "housing": "Housing",
+    "groceries": "Groceries",
+    "food": "Food & dining",
+    "transport": "Transport",
+    "shopping": "Shopping",
+    "entertainment": "Entertainment",
+    "subscriptions": "Subscriptions",
+    "utilities": "Utilities & phone",
+    "health": "Health",
+    "travel": "Travel",
+    "education": "Education",
+    "fees": "Bank fees",
+    "income": "Income",
+    "transfer": "Transfers"
+  },
+  "transactions": {
+    "show": "Show",
+    "all": "All",
+    "select": "Select",
+    "moveSelected": "Move {{count}} selected to…",
+    "newCategory": "New category",
+    "create": "Create and use",
+    "applyTitle": "Apply to all from this merchant?",
+    "applyBody": "{{count}} other transactions match \"{{merchant}}\". Future imports will follow too.",
+    "applyYes": "Yes, apply to all",
+    "applyNo": "Only this one",
+    "ruleSaved": "Saved. {{count}} more transactions moved.",
+    "moved": "{{count}} transactions moved.",
+    "empty": "No transactions here.",
+    "more": "Show more"
   }
 }

@@ -12,7 +12,8 @@
     "receipt": "Scanner un reçu",
     "chat": "Chat IA",
     "settings": "Réglages",
-    "import": "Importer un relevé"
+    "import": "Importer un relevé",
+    "transactions": "Transactions"
   },
   "theme": {
     "toggle": "Passer au thème clair ou sombre",
@@ -30,7 +31,8 @@
     "importShort": "+ Importer",
     "fromTransactions": "Somme des transactions importées",
     "asOf": "Solde du relevé au {{date}}",
-    "loadError": "Impossible de charger tes comptes."
+    "loadError": "Impossible de charger tes comptes.",
+    "seeAll": "Tout voir"
   },
   "placeholder": {
     "title": "Bientôt disponible",
@@ -127,7 +129,15 @@
     "import_already_confirmed": "Cet import est déjà fait.",
     "import_not_found": "Cet import a expiré. Recommence.",
     "account_not_found": "Ce compte n’existe plus.",
-    "length_required": "L’envoi a échoué. Réessaie."
+    "length_required": "L’envoi a échoué. Réessaie.",
+    "category_exists": "Une catégorie porte déjà ce nom.",
+    "category_builtin": "Les catégories intégrées ne peuvent pas être modifiées.",
+    "category_not_found": "Cette catégorie n’existe plus.",
+    "rule_pattern_invalid": "Ce motif n’est pas valide.",
+    "rule_pattern_too_long": "Les motifs sont limités à 200 caractères.",
+    "rule_pattern_unsupported": "Les assertions et références arrière ne sont pas acceptées.",
+    "rule_not_found": "Cette règle n’existe plus.",
+    "transaction_not_found": "Cette transaction n’existe plus."
   },
   "import": {
     "title": "Importer un relevé",
@@ -169,5 +179,38 @@
     "signs": "Signes",
     "signsAsIs": "Comme dans le fichier",
     "signsFlip": "Inverser (achats positifs)"
+  },
+  "categories": {
+    "uncategorized": "Non classé",
+    "housing": "Logement",
+    "groceries": "Courses",
+    "food": "Restaurants",
+    "transport": "Transport",
+    "shopping": "Achats",
+    "entertainment": "Loisirs",
+    "subscriptions": "Abonnements",
+    "utilities": "Factures et téléphone",
+    "health": "Santé",
+    "travel": "Voyages",
+    "education": "Études",
+    "fees": "Frais bancaires",
+    "income": "Revenus",
+    "transfer": "Virements"
+  },
+  "transactions": {
+    "show": "Afficher",
+    "all": "Tout",
+    "select": "Sélectionner",
+    "moveSelected": "Déplacer {{count}} sélection(s) vers…",
+    "newCategory": "Nouvelle catégorie",
+    "create": "Créer et utiliser",
+    "applyTitle": "Appliquer à tout ce marchand ?",
+    "applyBody": "{{count}} autres transactions correspondent à « {{merchant}} ». Les prochains imports suivront aussi.",
+    "applyYes": "Oui, appliquer à tout",
+    "applyNo": "Seulement celle-ci",
+    "ruleSaved": "Enregistré. {{count}} autres transactions déplacées.",
+    "moved": "{{count}} transactions déplacées.",
+    "empty": "Aucune transaction ici.",
+    "more": "Afficher plus"
   }
 }

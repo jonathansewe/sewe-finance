@@ -12,7 +12,8 @@
     "receipt": "Escanear un recibo",
     "chat": "Chat IA",
     "settings": "Ajustes",
-    "import": "Importar un estado de cuenta"
+    "import": "Importar un estado de cuenta",
+    "transactions": "Transacciones"
   },
   "theme": {
     "toggle": "Cambiar a tema claro u oscuro",
@@ -30,7 +31,8 @@
     "importShort": "+ Importar",
     "fromTransactions": "Suma de las transacciones importadas",
     "asOf": "Saldo del estado al {{date}}",
-    "loadError": "No se pudieron cargar tus cuentas."
+    "loadError": "No se pudieron cargar tus cuentas.",
+    "seeAll": "Ver todo"
   },
   "placeholder": {
     "title": "Próximamente",
@@ -127,7 +129,15 @@
     "import_already_confirmed": "Esta importación ya se hizo.",
     "import_not_found": "Esta importación caducó. Empieza de nuevo.",
     "account_not_found": "Esa cuenta ya no existe.",
-    "length_required": "La subida falló. Inténtalo de nuevo."
+    "length_required": "La subida falló. Inténtalo de nuevo.",
+    "category_exists": "Ya existe una categoría con este nombre.",
+    "category_builtin": "Las categorías integradas no se pueden cambiar.",
+    "category_not_found": "Esa categoría ya no existe.",
+    "rule_pattern_invalid": "Ese patrón no es válido.",
+    "rule_pattern_too_long": "Los patrones tienen un límite de 200 caracteres.",
+    "rule_pattern_unsupported": "No se admiten aserciones ni referencias hacia atrás en los patrones.",
+    "rule_not_found": "Esa regla ya no existe.",
+    "transaction_not_found": "Esa transacción ya no existe."
   },
   "import": {
     "title": "Importar un estado de cuenta",
@@ -169,5 +179,38 @@
     "signs": "Signos",
     "signsAsIs": "Como en el archivo",
     "signsFlip": "Invertir (compras positivas)"
+  },
+  "categories": {
+    "uncategorized": "Sin categoría",
+    "housing": "Vivienda",
+    "groceries": "Supermercado",
+    "food": "Restaurantes",
+    "transport": "Transporte",
+    "shopping": "Compras",
+    "entertainment": "Ocio",
+    "subscriptions": "Suscripciones",
+    "utilities": "Servicios y teléfono",
+    "health": "Salud",
+    "travel": "Viajes",
+    "education": "Educación",
+    "fees": "Comisiones bancarias",
+    "income": "Ingresos",
+    "transfer": "Transferencias"
+  },
+  "transactions": {
+    "show": "Mostrar",
+    "all": "Todas",
+    "select": "Seleccionar",
+    "moveSelected": "Mover {{count}} seleccionadas a…",
+    "newCategory": "Nueva categoría",
+    "create": "Crear y usar",
+    "applyTitle": "¿Aplicar a todo este comercio?",
+    "applyBody": "{{count}} transacciones más coinciden con «{{merchant}}». Las próximas importaciones también lo seguirán.",
+    "applyYes": "Sí, aplicar a todas",
+    "applyNo": "Solo esta",
+    "ruleSaved": "Guardado. {{count}} transacciones más movidas.",
+    "moved": "{{count}} transacciones movidas.",
+    "empty": "No hay transacciones aquí.",
+    "more": "Mostrar más"
   }
 }

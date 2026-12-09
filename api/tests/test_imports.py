@@ -4,6 +4,7 @@ import json
 
 from fastapi.testclient import TestClient
 
+from app.services.builtin_categories import builtin_id
 from tests.banking_helpers import (
     FIXTURES,
     all_transactions,
@@ -35,6 +36,8 @@ def test_preview_then_confirm_imports_every_row(client: TestClient, outbox: Outb
         "description": "KEY FOOD #212",
         "amount_cents": -4218,
         "is_duplicate": False,
+        # Built-in keyword rule (M4): KEY FOOD → Groceries.
+        "category_id": str(builtin_id("groceries")),
     }
     # Nothing is saved as a transaction until confirm.
     assert all_transactions(client, h) == []
