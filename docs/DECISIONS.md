@@ -1265,3 +1265,42 @@ The **end-to-end** accuracy with the real model is measured by `api/scripts/eval
 **Reason.** Store numbers, reference ids and dates change between purchases; the merchant doesn't. A `contains` rule on that key catches next month's "KEY FOOD #48" too. Asking only when something would change avoids a pointless question.
 
 **Rejected alternative.** *An exact rule on the full description:* it would never match the next receipt from the same store.
+
+---
+
+# M5 decisions (reports)
+
+## D-67 · What "spent" means; subscriptions computed on demand
+*2026-12-09 · SPEC 5, 7.3*
+
+**Decision.**
+- **Kind:** a row's *kind* is its category's kind. An Uncategorized row counts as expense if money went out, income if in.
+- **Spent and income:** *Spent* = minus the sum of expense rows, so a refund filed under an expense category (Amazon +$12.50) lowers spending. *Income* = the sum of income rows. **Transfers are in neither**: paying yourself or family isn't spending. *Net* = income − spent.
+- **Periods:** inclusive calendar ranges; weeks run Monday to Sunday.
+- **Subscriptions** are detected from the last ~13 months **each time they're asked for**. There is no `subscriptions` table (SPEC 5 listed one, "rebuilt after each import").
+
+**Reason.** These are the definitions a person expects: moving $200 to savings shouldn't look like $200 of spending, and a refund should cancel the purchase. Computing subscriptions on demand means there's no copy to go stale and nothing to rebuild after imports, category changes or deletions. For one user's data it takes milliseconds.
+
+**Rejected alternatives.** *Count every negative row as spending:* transfers and card payments would double-count. *A subscriptions table:* a cache that can disagree with the transactions, for no speed benefit at this size.
+
+## D-68 · The Playwright smoke test runs in CI as a separate, non-required job
+*2026-12-09 · SPEC 11.1, 11.2 · `app/e2e/`, `.github/workflows/ci.yml`*
+
+**Decision.** `app/e2e/smoke.mjs` signs up, reads the email code from the API's log (console sender), sets up TOTP, imports `report_fixture.csv`, checks that Reports shows the hand-computed October total ($130.11), and downloads the CSV export. CI runs it as a 5th job, "E2E smoke (Playwright)", against the real API and the **exported** web build. A 20-line static server (`app/e2e/serve.mjs`) serves the build with the same fallback-to-`index.html` Vercel uses. `playwright` is pinned to 1.63.0. Screenshots in both themes are uploaded as a CI artifact.
+
+**Reason.** Unit tests use a fake API; only a run through the real stack catches wiring bugs. M3 and M4's manual browser runs each found one (the stale import screen, the off-screen merchant question). The job is **not** added to branch protection's required checks yet: it downloads a browser and needs the whole stack, so it should prove itself stable for a few PRs first (OPEN_QUESTIONS Q21).
+
+**Rejected alternatives.** *`npx expo start` in CI:* tests the dev server, not what Vercel serves. *`@playwright/test`:* a test runner for one script; plain `playwright` is enough. *Making it required now:* a flaky first week would block every merge.
+
+## D-69 · Exports: formula-safe CSV, translated by the server, web-only for now
+*2026-12-09 · SPEC 7.3*
+
+**Decision.**
+- **CSV:** plain-number amounts (`-42.18`), a UTF-8 BOM so Excel shows é/ñ, and any description starting with `= + - @` prefixed with `'`.
+- **Language:** CSV headers, PDF labels and built-in category names come from a small server-side dictionary in EN/FR/ES (`services/report_text.py`), chosen from the user's language setting.
+- **Caching:** both files are sent with `Cache-Control: no-store`.
+- **Platforms:** in V1 the app downloads exports on the web only. On iOS/Android it says so in a translated message.
+
+**Reason.** A spreadsheet runs a cell like `=HYPERLINK(...)` as a formula (CSV injection), and bank descriptions are untrusted text. Exports are made by the server, which can't use the app's translation files, hence the small duplicate dictionary, kept next to the code that uses it. Financial files shouldn't sit in shared caches. V1 ships to the web (D-22), and saving files on a phone needs extra native modules.
+
+**Rejected alternatives.** *English-only exports:* inconsistent with a trilingual app. *Sharing the app's JSON files with the API:* couples two deploys for about 60 strings.
