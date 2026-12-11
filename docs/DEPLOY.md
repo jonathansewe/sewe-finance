@@ -153,7 +153,8 @@ The last line must be **429**. If none is 429, the API believes the fake header:
 | `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` | the bucket-scoped token |
 | `HEALTHCHECK_URL` | the ping URL |
 
-5. Run the workflow once by hand and confirm the check turns green in Healthchecks.
+5. Turn it on: same page, **Variables** tab → New repository variable `BACKUP_ENABLED` = `true`. Until it is set the workflow is skipped (so it doesn't fail every night before deploy). **Don't forget this step**: with it unset there are no backups, and the Healthchecks alarm (step 1) will tell you.
+6. Run the workflow once by hand (Actions → backup → Run workflow) and confirm the check turns green in Healthchecks.
 
 **Restore (practice it once; this is the only proof a backup works):**
 
@@ -168,7 +169,6 @@ Restore into a **new** database first and check `select * from alembic_version`.
 
 ## Not done yet
 
-- **A Content-Security-Policy header** (the other security headers are in `app/vercel.json`).
 - **Everything above that needs your accounts:** Neon, Resend, Render, Vercel, Cloudflare DNS, Healthchecks and the GitHub secrets. Nothing has been deployed from this build environment.
 - **Cold starts:** the free Render service sleeps after 15 minutes idle; the first request then takes about a minute. Starter ($7/month) removes this (Q17).
 

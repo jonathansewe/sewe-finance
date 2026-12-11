@@ -2,6 +2,11 @@
 # pings Healthchecks.io. If no ping arrives within the grace period,
 # Healthchecks emails you: silence is the alarm, so a broken backup can't
 # stay broken unnoticed. Secrets are listed in docs/DEPLOY.md.
+#
+# It stays OFF until you turn it on: set the repository VARIABLE
+# BACKUP_ENABLED=true (Settings -> Secrets and variables -> Actions ->
+# Variables) AFTER adding the secrets. Until then the job is skipped, so it
+# doesn't fail red every night before there is anything to back up.
 name: backup
 
 on:
@@ -18,6 +23,7 @@ concurrency:
 
 jobs:
   backup:
+    if: ${{ vars.BACKUP_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

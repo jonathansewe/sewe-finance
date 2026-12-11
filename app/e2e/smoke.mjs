@@ -42,6 +42,10 @@ const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light', acceptDownloads: true })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
+// A blocked script, style, font, image or request shows up as a console error.
+page.on('console', (m) => {
+  if (m.type() === 'error' && /Content Security Policy|Refused to/i.test(m.text())) errors.push(`CSP: ${m.text()}`);
+});
 const tid = (id) => page.locator(`[data-testid="${id}"]`);
 const email = `smoke+${Date.now()}@example.com`;
 try {
