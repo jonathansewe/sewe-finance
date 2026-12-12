@@ -35,7 +35,8 @@ def test_a_grounded_answer_has_no_findings() -> None:
 
 
 def test_text_without_money_has_no_findings() -> None:
-    assert find_ungrounded_amounts("In 2026, 30% of your 11 transactions were small.", RESULTS) == []
+    text = "In 2026, 30% of your 11 transactions were small."
+    assert find_ungrounded_amounts(text, RESULTS) == []
     assert find_ungrounded_amounts("", RESULTS) == []
 
 
