@@ -276,3 +276,19 @@ def test_cash_entry_without_a_receipt(client: TestClient, outbox: Outbox) -> Non
         json={"description": "x", "amount_cents": -5, "posted_on": "2026-11-20"},
     )
     assert r.status_code == 422
+
+
+def test_oversized_upload_is_refused_before_reading_it(client: TestClient, outbox: Outbox) -> None:
+    h = bank_user(client, outbox)
+    # Content-Length already over the cap (plus form overhead): refused up front.
+    huge = b"\xff" * (10 * 1024 * 1024 + 128 * 1024)
+    r = scan(client, h, huge)
+    assert r.status_code == 413 and r.json()["error"]["code"] == "file_too_large"
+
+
+def test_scan_without_an_image_field_is_a_clear_error(client: TestClient, outbox: Outbox) -> None:
+    h = bank_user(client, outbox)
+    r = client.post(
+        "/api/v1/receipts/scan", headers=h, files={"photo": ("r.jpg", jpeg(), "image/jpeg")}
+    )
+    assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
