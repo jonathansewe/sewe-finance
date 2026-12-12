@@ -34,10 +34,6 @@
     "loadError": "Impossible de charger tes comptes.",
     "seeAll": "Tout voir"
   },
-  "placeholder": {
-    "title": "Bientôt disponible",
-    "body": "Cet écran arrive à l’étape {{milestone}}."
-  },
   "settings": {
     "appearance": "APPARENCE",
     "theme": "Thème",

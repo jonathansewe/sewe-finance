@@ -34,10 +34,6 @@
     "loadError": "Couldn't load your accounts.",
     "seeAll": "See all"
   },
-  "placeholder": {
-    "title": "Coming soon",
-    "body": "This screen arrives in milestone {{milestone}}."
-  },
   "settings": {
     "appearance": "APPEARANCE",
     "theme": "Theme",

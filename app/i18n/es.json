@@ -34,10 +34,6 @@
     "loadError": "No se pudieron cargar tus cuentas.",
     "seeAll": "Ver todo"
   },
-  "placeholder": {
-    "title": "Próximamente",
-    "body": "Esta pantalla llega en la etapa {{milestone}}."
-  },
   "settings": {
     "appearance": "APARIENCIA",
     "theme": "Tema",
