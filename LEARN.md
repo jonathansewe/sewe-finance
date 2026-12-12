@@ -39,7 +39,7 @@ handles money yet. M1 is the frame the next eight milestones fill in.
 
 - **Dependency injection (FastAPI `Depends`):** a route *asks* for a database session instead of creating one, so a test can swap in a fake (`test_health_503_when_database_down` does exactly that).
 - **React context:** a value (the theme) that any component below the provider can read with a hook (`useTheme()`), with no props passed down by hand.
-- **File-based routing (Expo Router):** the file `app/(tabs)/reports.tsx` *is* the `/reports` page. The `(tabs)` folder groups routes without adding to the URL.
+- **File-based routing (Expo Router):** the file `app/app/(tabs)/reports.tsx` *is* the `/reports` page. The `(tabs)` folder groups routes without adding to the URL.
 
 **Commands**
 
