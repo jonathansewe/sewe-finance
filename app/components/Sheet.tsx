@@ -20,12 +20,18 @@ export function Sheet({ visible, onClose, children, testID }: Props) {
   const { colors } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('import.cancel')}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('import.cancel')}
+      >
         {/* Taps inside the card must not close it. */}
         <Pressable
           testID={testID}
           style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.line }]}
           onPress={() => {}}
+          accessible={false}
         >
           {children}
         </Pressable>
