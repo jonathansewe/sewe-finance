@@ -8,7 +8,7 @@ known limit to fix later. Details live in `docs/DEPLOY.md` and
 
 | # | What | Why it needs you | Where |
 |---|---|---|---|
-| 1 | Create the accounts and deploy: Neon, Resend, Render, Vercel, Cloudflare DNS | Your accounts, billing and domain | `docs/DEPLOY.md` steps 1-12, Q24 |
+| 1 | Create the accounts and deploy: Neon, Resend, Render, Vercel, Cloudflare DNS | Your accounts, billing and domain | `docs/DEPLOY_WALKTHROUGH.md` (step + check), `docs/DEPLOY.md` steps 1-12, Q24 |
 | 2 | Turn on R2 in the Cloudflare dashboard; make the receipts and backup buckets | R2 is not enabled on the account yet (the API says so) | `docs/DEPLOY.md`, "Nightly backup" |
 | 3 | Generate `DATA_ENCRYPTION_KEY` and the backup passphrase; save both in your password manager | Losing either makes data unreadable forever, so only you should hold them | `docs/DEPLOY.md` step 4, backup step 3 |
 | 4 | Healthchecks account, backup secrets, then set `BACKUP_ENABLED=true` | Until then the backup workflow is skipped on purpose | `docs/DEPLOY.md`, Q15 |
