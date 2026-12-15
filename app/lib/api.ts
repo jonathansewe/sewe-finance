@@ -25,6 +25,7 @@ import {
 function reportQuery(p: ReportParams): string {
   const query = new URLSearchParams({ period: p.period, on: p.on });
   if (p.category) query.set('category', p.category);
+  if (p.currency && p.currency !== 'USD') query.set('currency', p.currency);
   return query.toString();
 }
 
@@ -62,7 +63,10 @@ export type Settings = { theme: 'dark' | 'light' | 'system'; language: 'en' | 'f
 export type TotpSetup = { secret: string; otpauth_uri: string; qr_svg: string };
 export type PasskeyOptions = { challenge_id: string; options: Record<string, unknown> };
 
-// Money is always integer cents; negative = money out.
+// Money is always an integer in the currency's smallest unit ("minor units"):
+// cents for USD and EUR, whole francs for XOF. Negative = money out (M12).
+export type Currency = 'USD' | 'EUR' | 'XOF';
+export const CURRENCIES: readonly Currency[] = ['USD', 'EUR', 'XOF'];
 export type AccountType = 'checking' | 'savings' | 'credit' | 'cash';
 export type Account = {
   id: string;
@@ -71,6 +75,7 @@ export type Account = {
   type: AccountType;
   last4: string | null;
   import_format: 'csv' | 'ofx' | null;
+  currency: Currency;
   current_balance_cents: number;
   balance_source: 'statement' | 'transactions';
   balance_as_of: string | null;
@@ -123,6 +128,7 @@ export type Transaction = {
   posted_on: string;
   description: string;
   amount_cents: number;
+  currency: Currency;
   is_cash: boolean;
   category_id: string | null; // null = Uncategorized
   category_source: 'rule' | 'ai' | 'user' | null;
@@ -139,10 +145,16 @@ export type RuleSuggestion = { match_type: 'contains'; pattern: string; matching
 export type TransactionPage = { items: Transaction[]; page: number; has_more: boolean };
 // --- Reports (M5) ---
 export type ReportPeriod = 'day' | 'week' | 'month' | 'year';
-export type ReportParams = { period: ReportPeriod; on: string; category?: string };
+export type ReportParams = {
+  period: ReportPeriod;
+  on: string;
+  category?: string;
+  currency?: Currency;
+};
 export type Summary = {
   start: string;
   end: string;
+  currency: Currency;
   spent_cents: number;
   income_cents: number;
   net_cents: number;
@@ -151,6 +163,7 @@ export type Summary = {
 export type ByCategory = {
   start: string;
   end: string;
+  currency: Currency;
   total_spent_cents: number;
   items: { category_id: string | null; spent_cents: number; count: number }[];
 };
@@ -403,8 +416,8 @@ export const api = {
 
   // --- Bank data (M3) ---
   accounts: () => request<Account[]>('/accounts'),
-  createAccount: (nickname: string, type: AccountType) =>
-    request<Account>('/accounts', { method: 'POST', body: { nickname, type } }),
+  createAccount: (nickname: string, type: AccountType, currency: Currency = 'USD') =>
+    request<Account>('/accounts', { method: 'POST', body: { nickname, type, currency } }),
   transactions: (params: { page?: number; account?: string; category?: string } = {}) => {
     const query = new URLSearchParams({ page: String(params.page ?? 1) });
     if (params.account) query.set('account', params.account);
@@ -442,7 +455,11 @@ export const api = {
     request<{ items: TrendPoint[] }>(`/reports/trend?${reportQuery(p)}&count=6`),
   reportTopMerchants: (p: ReportParams) =>
     request<{ items: MerchantTotal[] }>(`/reports/top-merchants?${reportQuery(p)}`),
-  subscriptions: () => request<Subscription[]>('/reports/subscriptions'),
+  subscriptions: (currency: Currency = 'USD') =>
+    request<Subscription[]>(
+      `/reports/subscriptions${currency === 'USD' ? '' : `?currency=${currency}`}`,
+    ),
+  reportCurrencies: () => request<{ items: Currency[] }>('/reports/currencies'),
   exportReport: (format: 'csv' | 'pdf', p: ReportParams) =>
     download(`/reports/export?format=${format}&${reportQuery(p)}`),
   createRule: (pattern: string, categoryId: string) =>

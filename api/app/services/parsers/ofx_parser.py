@@ -35,20 +35,22 @@ def _ofx_date(value: str) -> date:
     return date(int(digits[:4]), int(digits[4:6]), int(digits[6:8]))
 
 
-def _cents(value: str) -> int:
+def _cents(value: str, currency: str) -> int:
     try:
-        return decimal_to_cents(Decimal(value.strip().replace(",", ".")))
+        return decimal_to_cents(Decimal(value.strip().replace(",", ".")), currency)
     except InvalidOperation as exc:
         raise AmountError(value) from exc
 
 
-def parse_ofx(data: bytes) -> ParsedStatement:
+def parse_ofx(data: bytes, currency: str = "USD") -> ParsedStatement:
+    """Read one statement. The file's CURDEF must match the account's currency (M12)."""
     text = data.decode("utf-8", errors="replace")
     body_start = text.upper().find("<OFX>")
     if body_start < 0:
         raise StatementError("ofx_invalid", "This OFX/QFX file couldn't be read")
     statements = 0
     account_id = ""
+    curdef = ""
     balance: dict[str, str] = {}
     transactions: list[_Txn] = []
     current: _Txn | None = None
@@ -65,6 +67,8 @@ def parse_ofx(data: bytes) -> ParsedStatement:
         if value:  # a leaf: <NAME>value
             if current is not None:
                 current.fields.setdefault(name, value)
+            elif name == "CURDEF" and stack and stack[-1] in _STATEMENTS:
+                curdef = value.upper()
             elif name == "ACCTID" and stack and stack[-1] in ("BANKACCTFROM", "CCACCTFROM"):
                 account_id = value
             elif stack and stack[-1] == "LEDGERBAL":
@@ -84,6 +88,12 @@ def parse_ofx(data: bytes) -> ParsedStatement:
             "ofx_multiple_accounts" if statements else "ofx_invalid",
             "Export one account per file" if statements else "The file has no statement",
         )
+    if curdef and curdef != currency:
+        # Reading CFA francs as dollars would be off by 100x: refuse instead.
+        raise StatementError(
+            "currency_mismatch",
+            f"This file is in {curdef} but the account is in {currency}",
+        )
     parsed = ParsedStatement()
     digits = "".join(ch for ch in account_id if ch.isdigit())
     parsed.last4 = digits[-4:] if len(digits) >= 4 else None  # never keep more (SPEC 6.3)
@@ -91,7 +101,7 @@ def parse_ofx(data: bytes) -> ParsedStatement:
         f = txn.fields
         try:
             posted_on = _ofx_date(f["DTPOSTED"])
-            amount = _cents(f["TRNAMT"])
+            amount = _cents(f["TRNAMT"], currency)
         except (KeyError, ValueError, AmountError):
             raise StatementError(
                 "ofx_invalid", f"Transaction {number} is unreadable", row=number
@@ -110,7 +120,7 @@ def parse_ofx(data: bytes) -> ParsedStatement:
         raise StatementError("ofx_empty", "No transactions found in the file")
     if "BALAMT" in balance and "DTASOF" in balance:
         try:
-            parsed.balance_cents = _cents(balance["BALAMT"])
+            parsed.balance_cents = _cents(balance["BALAMT"], currency)
             parsed.balance_on = _ofx_date(balance["DTASOF"])
         except (ValueError, AmountError):
             pass  # a balance is a bonus; the transactions are what matter

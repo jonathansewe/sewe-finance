@@ -179,6 +179,7 @@ export default function TransactionsScreen() {
               description={tx.description}
               postedOn={tx.posted_on}
               amountCents={tx.amount_cents}
+              currency={tx.currency}
               category={{ label: categoryLabel(category, t), color: category?.color ?? null }}
               onPress={() => (selecting ? toggle(tx.id) : setEditing(tx))}
               selected={selecting ? selected.has(tx.id) : undefined}

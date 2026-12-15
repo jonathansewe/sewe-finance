@@ -9,6 +9,8 @@ Definitions (D-67):
   (your own accounts, family) are in neither: moving money isn't spending.
 - All sums are integer cents. Periods are inclusive calendar ranges; a week
   runs Monday to Sunday.
+- Every report covers one currency (M12, D-87): rows are filtered by their
+  account's currency, so dollars, euros and CFA francs are never added up.
 """
 
 import calendar
@@ -25,7 +27,8 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.errors import ApiError
-from app.models import Category, Transaction
+from app.models import Account, Category, Transaction
+from app.services.currency import Currency
 from app.services.merchant import merchant_key
 
 Period = Literal["day", "week", "month", "year", "custom"]
@@ -92,6 +95,8 @@ class Filters:
     account: uuid.UUID | None = None
     category: uuid.UUID | Literal["none"] | None = None
     kind: Kind | None = None
+    # Not optional: a total across currencies would be a meaningless number.
+    currency: Currency = "USD"
 
 
 def load_rows(
@@ -100,9 +105,11 @@ def load_rows(
     filters = filters or Filters()
     query = (
         select(Transaction, Category.kind)
+        .join(Account, Account.id == Transaction.account_id)
         .outerjoin(Category, Category.id == Transaction.category_id)
         .where(
             Transaction.user_id == user_id,
+            Account.currency == filters.currency,
             Transaction.posted_on >= start,
             Transaction.posted_on <= end,
         )
@@ -126,6 +133,12 @@ def load_rows(
         for tx, kind in db.execute(query)
     ]
     return [r for r in rows if filters.kind is None or r.kind == filters.kind]
+
+
+def currencies(db: Session, user_id: uuid.UUID) -> list[str]:
+    """The currencies of the user's accounts, USD first, then alphabetical."""
+    found = set(db.scalars(select(Account.currency).where(Account.user_id == user_id)))
+    return sorted(found, key=lambda c: (c != "USD", c))
 
 
 # --- totals ----------------------------------------------------------------------
@@ -270,10 +283,12 @@ def detect_subscriptions(transactions: Sequence[SubInput]) -> list[Subscription]
     return sorted(found, key=lambda s: (-s.typical_amount_cents, s.merchant))
 
 
-def subscriptions(db: Session, user_id: uuid.UUID, on: date | None = None) -> list[Subscription]:
+def subscriptions(
+    db: Session, user_id: uuid.UUID, on: date | None = None, currency: Currency = "USD"
+) -> list[Subscription]:
     """Detected from the last 13 months, computed on demand (D-67)."""
     end = on or clock.utcnow().date()
-    rows = load_rows(db, user_id, end - timedelta(days=400), end)
+    rows = load_rows(db, user_id, end - timedelta(days=400), end, Filters(currency=currency))
     return detect_subscriptions(
         [SubInput(r.posted_on, r.amount_cents, r.description) for r in rows]
     )

@@ -32,6 +32,7 @@ const CHARGE: Transaction = {
   posted_on: '2026-10-04',
   description: 'KEY FOOD #212',
   amount_cents: -4218,
+  currency: 'USD',
   is_cash: false,
   category_id: null,
   category_source: null,

@@ -357,5 +357,19 @@
     "s7p": "Une copie chiffrée de la base de données est faite chaque nuit et conservée 30 jours. Après la suppression de votre compte, vos données disparaissent des sauvegardes à leur expiration, dans un délai de 30 jours.",
     "s8h": "Questions et modifications",
     "s8p": "Ouvrez un ticket sur la page GitHub de ce projet pour toute question. Si cette politique change de façon importante, la date ci-dessus change et l'application vous le signalera."
+  },
+  "currency": {
+    "label": "Devise",
+    "name": {
+      "USD": "Dollar US ($)",
+      "EUR": "Euro (€)",
+      "XOF": "Franc CFA (F CFA)"
+    },
+    "short": {
+      "USD": "$",
+      "EUR": "€",
+      "XOF": "F CFA"
+    },
+    "reportsSwitch": "Devise du rapport"
   }
 }

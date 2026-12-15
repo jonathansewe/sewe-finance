@@ -4,7 +4,7 @@ A personal-finance app that reads your bank statements, sorts every
 transaction with rules and AI, and answers questions about your money.
 Read-only: it never moves money.
 
-**Status:** milestone M9 (Ship the web app) of 9 (the in-repo parts; deploying needs your accounts, see [`docs/DEPLOY.md`](docs/DEPLOY.md)). See [`docs/SPEC.md`](docs/SPEC.md) for
+**Status:** milestones M1–M9 done (deploying needs your accounts, see [`docs/DEPLOY.md`](docs/DEPLOY.md)), plus M12: accounts in US dollars, euros and CFA francs, side by side. See [`docs/SPEC.md`](docs/SPEC.md) for
 the full plan and [`LEARN.md`](LEARN.md) for a plain-English tour of the code.
 
 <p>
@@ -101,7 +101,7 @@ cd app && npm test
 Exercises (reference solutions, as CI runs them):
 
 ```bash
-cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 ../exercises/M6 ../exercises/M7 ../exercises/M8 ../exercises/M9
+cd api && SOLUTION=reference uv run pytest ../exercises/M2 ../exercises/M3 ../exercises/M4 ../exercises/M5 ../exercises/M6 ../exercises/M7 ../exercises/M8 ../exercises/M9 ../exercises/M12
 cd app && SOLUTION=reference npx jest --selectProjects exercises
 ```
 

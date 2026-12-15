@@ -14,9 +14,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.errors import ApiError
 from app.models import Account, Transaction, User
 from app.schemas.banking import AccountIn, AccountOut, AccountPatch, AccountType
 from app.security.deps import require_totp
+from app.services.currency import Currency
 from app.services.imports import get_account
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
@@ -32,6 +34,7 @@ def account_out(db: Session, account: Account) -> AccountOut:
         type=cast(AccountType, account.type),
         last4=account.last4,
         import_format=account.import_format,  # type: ignore[arg-type]
+        currency=cast(Currency, account.currency),
         current_balance_cents=account.current_balance_cents,
         balance_source="statement" if anchored else "transactions",
         balance_as_of=account.statement_balance_on,
@@ -62,6 +65,7 @@ def create_account(
         institution_name=(body.institution_name or "").strip() or None,
         type=body.type,
         last4=body.last4,
+        currency=body.currency,
         current_balance_cents=0,
     )
     db.add(account)
@@ -85,6 +89,19 @@ def patch_account(
         account.type = body.type
     if "last4" in body.model_fields_set:
         account.last4 = body.last4
+    if body.currency is not None and body.currency != account.currency:
+        has_rows = db.scalar(
+            select(Transaction.id).where(Transaction.account_id == account.id).limit(1)
+        )
+        if has_rows is not None:
+            # 1500 cents is $15; 1500 francs is 1,500 F CFA. Relabeling the
+            # rows would change what they mean, so the currency is fixed (D-88).
+            raise ApiError(
+                409,
+                "account_currency_locked",
+                "An account's currency can't change once it has transactions",
+            )
+        account.currency = body.currency
     db.commit()
     return account_out(db, account)
 

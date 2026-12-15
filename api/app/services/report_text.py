@@ -6,6 +6,8 @@ their own small dictionary in the same three languages (SPEC 9). Money is
 formatted per locale like `Intl.NumberFormat` does in the app.
 """
 
+from app.services.currency import exponent
+
 LABELS: dict[str, dict[str, str]] = {
     "en": {
         "title": "SEWE Finance report", "period": "Period", "spent": "Spent", "income": "Income",
@@ -13,7 +15,7 @@ LABELS: dict[str, dict[str, str]] = {
         "amount": "Amount", "count": "Transactions", "merchants": "Top merchants",
         "merchant": "Merchant", "subscriptions": "Detected subscriptions", "every": "Every",
         "days": "days", "next": "Next", "date": "Date", "description": "Description",
-        "account": "Account", "none": "None", "notice": "Educational information only, not financial advice.",
+        "account": "Account", "currency": "Currency", "none": "None", "notice": "Educational information only, not financial advice.",
     },
     "fr": {
         "title": "Rapport SEWE Finance", "period": "Période", "spent": "Dépensé", "income": "Revenus",
@@ -21,7 +23,7 @@ LABELS: dict[str, dict[str, str]] = {
         "amount": "Montant", "count": "Transactions", "merchants": "Principaux marchands",
         "merchant": "Marchand", "subscriptions": "Abonnements détectés", "every": "Tous les",
         "days": "jours", "next": "Prochain", "date": "Date", "description": "Libellé",
-        "account": "Compte", "none": "Aucun", "notice": "Informations éducatives, pas un conseil financier.",
+        "account": "Compte", "currency": "Devise", "none": "Aucun", "notice": "Informations éducatives, pas un conseil financier.",
     },
     "es": {
         "title": "Informe de SEWE Finance", "period": "Período", "spent": "Gastado", "income": "Ingresos",
@@ -29,7 +31,7 @@ LABELS: dict[str, dict[str, str]] = {
         "amount": "Importe", "count": "Transacciones", "merchants": "Principales comercios",
         "merchant": "Comercio", "subscriptions": "Suscripciones detectadas", "every": "Cada",
         "days": "días", "next": "Próximo", "date": "Fecha", "description": "Descripción",
-        "account": "Cuenta", "none": "Ninguna", "notice": "Información educativa, no es asesoría financiera.",
+        "account": "Cuenta", "currency": "Moneda", "none": "Ninguna", "notice": "Información educativa, no es asesoría financiera.",
     },
 }  # fmt: skip
 
@@ -70,18 +72,37 @@ def category_name(key: str | None, custom: str | None, language: str) -> str:
     return names.get(key or "uncategorized", names["uncategorized"])
 
 
-def plain_amount(cents: int) -> str:
-    """'-1234.56': for CSV, where spreadsheets expect a plain number."""
-    sign = "-" if cents < 0 else ""
-    whole, rest = divmod(abs(cents), 100)
-    return f"{sign}{whole}.{rest:02d}"
+# How each currency is marked in text, as the app shows it (Intl narrowSymbol;
+# XOF is "F CFA" in every language, the way people in Senegal or Côte
+# d'Ivoire write it).
+_SYMBOL = {"USD": "$", "EUR": "€", "XOF": "F CFA"}
 
 
-def money(cents: int, language: str) -> str:
-    """'-$1,234.56' (en, es) or '-1 234,56 $' (fr), like the app's Intl format."""
-    sign = "-" if cents < 0 else ""
-    whole, rest = divmod(abs(cents), 100)
+def _split(minor: int, currency: str) -> tuple[str, int, str]:
+    """Sign, whole units and the decimal digits ("" when there are none)."""
+    places = exponent(currency)
+    sign = "-" if minor < 0 else ""
+    whole, rest = divmod(abs(minor), 10**places)
+    return sign, whole, f"{rest:0{places}d}" if places else ""
+
+
+def plain_amount(cents: int, currency: str = "USD") -> str:
+    """'-1234.56' or '-1500' (XOF): for CSV, where spreadsheets expect a plain number."""
+    sign, whole, frac = _split(cents, currency)
+    return f"{sign}{whole}.{frac}" if frac else f"{sign}{whole}"
+
+
+def money(cents: int, language: str, currency: str = "USD") -> str:
+    """'-$1,234.56' (en, es) or '-1 234,56 $' (fr), like the app's Intl format.
+
+    `cents` is in the currency's minor unit: '-1 500 F CFA' for -1500 in XOF.
+    """
+    sign, whole, frac = _split(cents, currency)
+    symbol = _SYMBOL[currency]
     if language == "fr":
-        grouped = f"{whole:,}".replace(",", " ")  # narrow no-break space
-        return f"{sign}{grouped},{rest:02d} $"
-    return f"{sign}${whole:,}.{rest:02d}"
+        grouped = f"{whole:,}".replace(",", "\u202f")  # narrow no-break space
+        number = f"{grouped},{frac}" if frac else grouped
+        return f"{sign}{number}\u00a0{symbol}"
+    number = f"{whole:,}.{frac}" if frac else f"{whole:,}"
+    gap = " " if len(symbol) > 1 else ""  # "$1.00" but "F CFA 1,500"
+    return f"{sign}{symbol}{gap}{number}"

@@ -47,6 +47,7 @@ def test_month_summary_to_the_cent(client: TestClient, h: dict[str, str]) -> Non
     assert get(client, h, "summary", **OCT) == {
         "start": "2026-10-01",
         "end": "2026-10-31",
+        "currency": "USD",
         "spent_cents": 13011,
         "income_cents": 124000,
         "net_cents": 110989,
@@ -124,6 +125,7 @@ def test_subscriptions(client: TestClient, h: dict[str, str]) -> None:
     subs = get(client, h, "subscriptions", on="2026-11-03")
     assert subs == [
         {
+            "currency": "USD",
             "merchant": "spotify usa",
             "description": "SPOTIFY USA",
             "typical_amount_cents": 1199,
@@ -143,10 +145,10 @@ def test_csv_export(client: TestClient, h: dict[str, str]) -> None:
     )
     assert r.headers["cache-control"] == "no-store"
     lines = r.content.decode("utf-8-sig").splitlines()
-    assert lines[0] == "Date,Description,Amount,Category,Account"
+    assert lines[0] == "Date,Description,Amount,Category,Account,Currency"
     assert len(lines) == 12
-    assert "2026-10-14,AMAZON REFUND AMZN,12.50,Shopping,Checking" in lines
-    assert "2026-10-30,HOMEGOODS #0412,-31.20,Uncategorized,Checking" in lines
+    assert "2026-10-14,AMAZON REFUND AMZN,12.50,Shopping,Checking,USD" in lines
+    assert "2026-10-30,HOMEGOODS #0412,-31.20,Uncategorized,Checking,USD" in lines
 
 
 def test_csv_export_in_french_and_formula_safe(client: TestClient, h: dict[str, str]) -> None:
@@ -158,7 +160,7 @@ def test_csv_export_in_french_and_formula_safe(client: TestClient, h: dict[str, 
     text = client.get(
         "/api/v1/reports/export", headers=h, params={"format": "csv", **OCT}
     ).content.decode("utf-8-sig")
-    assert text.splitlines()[0] == "Date,Libellé,Montant,Catégorie,Compte"
+    assert text.splitlines()[0] == "Date,Libellé,Montant,Catégorie,Compte,Devise"
     assert "'=HYPERLINK(1)" in text  # quoted, so a spreadsheet won't run it
     assert "Non classé" in text
 

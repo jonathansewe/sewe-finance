@@ -49,6 +49,7 @@ def test_export_has_json_and_csv_with_cents_and_only_my_data(
     data = json.loads(files["data.json"])
     assert len(data["transactions"]) == 15  # report_fixture.csv, not Kim's rows
     assert {a["nickname"] for a in data["accounts"]} == {"Checking"}
+    assert [a["currency"] for a in data["accounts"]] == ["USD"]  # M12: amounts are in this
     amounts = {t["amount_cents"] for t in data["transactions"]}
     assert -4218 in amounts and 124000 in amounts
     assert all(isinstance(t["amount_cents"], int) for t in data["transactions"])

@@ -25,6 +25,7 @@ from app.schemas.banking import CategorySource, TransactionOut, TransactionPage
 from app.schemas.categories import BulkCategorize, BulkResult, RuleSuggestion, TransactionPatch
 from app.schemas.receipts import CashIn
 from app.security.deps import require_totp
+from app.services.currency import Currency
 from app.services.merchant import merchant_key
 from app.services.receipts import add_cash_transaction
 from app.services.rules import rule_matches
@@ -79,6 +80,7 @@ def transaction_out(t: Transaction) -> TransactionOut:
         posted_on=t.posted_on,
         description=t.description_raw,
         amount_cents=t.amount_cents,
+        currency=cast(Currency, t.account.currency),
         is_cash=t.is_cash,
         category_id=t.category_id,
         category_source=cast(CategorySource | None, t.category_source),

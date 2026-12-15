@@ -2,7 +2,8 @@
 
 Every endpoint takes the same query: a period (day, week, month, year, or
 custom with from/to) around a reference day `on` (default today), plus
-optional filters (account, category or "none", type). The math lives in
+optional filters (account, category or "none", type) and a `currency`
+(default USD): each report covers one currency, never a mix (M12). The math lives in
 services/reports.py so the AI chat (M7) reuses it exactly.
 """
 
@@ -21,6 +22,7 @@ from app.models import Account, Category, User, UserSettings
 from app.schemas.reports import (
     ByCategoryOut,
     CategoryTotalOut,
+    CurrenciesOut,
     MerchantOut,
     SubscriptionOut,
     SummaryOut,
@@ -31,6 +33,7 @@ from app.schemas.reports import (
 from app.security.deps import require_totp
 from app.services import exports
 from app.services import reports as svc
+from app.services.currency import Currency
 from app.services.report_text import category_name
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -53,6 +56,7 @@ def report_query(
     account: uuid.UUID | None = None,
     category: str | None = Query(default=None, description="A category id, or 'none'"),  # noqa: B008
     type: svc.Kind | None = None,  # noqa: A002 (the SPEC's query name)
+    currency: Currency = "USD",
 ) -> Query_:
     start, end = svc.period_range(period, on, date_from, date_to)
     chosen: uuid.UUID | Literal["none"] | None = None
@@ -63,7 +67,7 @@ def report_query(
             chosen = uuid.UUID(category)
         except ValueError:
             raise ApiError(422, "validation_error", "Invalid fields: category") from None
-    filters = svc.Filters(account=account, category=chosen, kind=type)
+    filters = svc.Filters(account=account, category=chosen, kind=type, currency=currency)
     return Query_(start, end, on or end, period, filters)
 
 
@@ -74,7 +78,7 @@ def summary(
     db: Session = Depends(get_session),  # noqa: B008
 ) -> SummaryOut:
     t = svc.totals(svc.load_rows(db, user.id, q.start, q.end, q.filters))
-    return SummaryOut(start=q.start, end=q.end, **t.__dict__)
+    return SummaryOut(start=q.start, end=q.end, currency=q.filters.currency, **t.__dict__)
 
 
 @router.get("/by-category", response_model=ByCategoryOut)
@@ -87,6 +91,7 @@ def by_category(
     return ByCategoryOut(
         start=q.start,
         end=q.end,
+        currency=q.filters.currency,
         total_spent_cents=sum(i.spent_cents for i in items),
         items=[CategoryTotalOut(**i.__dict__) for i in items],
     )
@@ -104,7 +109,7 @@ def trend(
     points = [
         TrendPoint(**p.__dict__) for p in svc.trend(db, user.id, q.period, q.on, count, q.filters)
     ]
-    return TrendOut(items=points)
+    return TrendOut(currency=q.filters.currency, items=points)
 
 
 @router.get("/top-merchants", response_model=TopMerchantsOut)
@@ -116,17 +121,31 @@ def top_merchants(
 ) -> TopMerchantsOut:
     items = svc.top_merchants(svc.load_rows(db, user.id, q.start, q.end, q.filters), limit)
     return TopMerchantsOut(
-        start=q.start, end=q.end, items=[MerchantOut(**m.__dict__) for m in items]
+        start=q.start,
+        end=q.end,
+        currency=q.filters.currency,
+        items=[MerchantOut(**m.__dict__) for m in items],
     )
 
 
 @router.get("/subscriptions", response_model=list[SubscriptionOut])
 def subscriptions(
     on: date | None = None,
+    currency: Currency = "USD",
     user: User = Depends(require_totp),  # noqa: B008
     db: Session = Depends(get_session),  # noqa: B008
 ) -> list[SubscriptionOut]:
-    return [SubscriptionOut(**s.__dict__) for s in svc.subscriptions(db, user.id, on)]
+    found = svc.subscriptions(db, user.id, on, currency)
+    return [SubscriptionOut(currency=currency, **s.__dict__) for s in found]
+
+
+@router.get("/currencies", response_model=CurrenciesOut)
+def currencies(
+    user: User = Depends(require_totp),  # noqa: B008
+    db: Session = Depends(get_session),  # noqa: B008
+) -> CurrenciesOut:
+    """The app shows a currency switcher on Reports only when this has 2+ items."""
+    return CurrenciesOut(items=svc.currencies(db, user.id))  # type: ignore[arg-type]
 
 
 @router.get("/export")
@@ -141,12 +160,15 @@ def export(
     )
     names = _category_names(db, user, language)
     rows = svc.load_rows(db, user.id, q.start, q.end, q.filters)
+    currency = q.filters.currency
     stem = f"sewe-{q.start.isoformat()}-{q.end.isoformat()}"
+    if currency != "USD":  # keeps the dollar file name it always had
+        stem += f"-{currency}"
     if format == "csv":
         accounts = {
             a.id: a.nickname for a in db.scalars(select(Account).where(Account.user_id == user.id))
         }
-        body = exports.csv_bytes(rows, names, accounts, language)
+        body = exports.csv_bytes(rows, names, accounts, language, currency)
         media, name = "text/csv; charset=utf-8", f"{stem}.csv"
     else:
         body = exports.pdf_bytes(
@@ -155,9 +177,10 @@ def export(
             svc.totals(rows),
             svc.by_category(rows),
             svc.top_merchants(rows),
-            svc.subscriptions(db, user.id, q.end),
+            svc.subscriptions(db, user.id, q.end, currency),
             names,
             language,
+            currency,
         )
         media, name = "application/pdf", f"{stem}.pdf"
     return Response(

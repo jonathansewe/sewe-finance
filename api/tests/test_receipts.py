@@ -292,3 +292,16 @@ def test_scan_without_an_image_field_is_a_clear_error(client: TestClient, outbox
         "/api/v1/receipts/scan", headers=h, files={"photo": ("r.jpg", jpeg(), "image/jpeg")}
     )
     assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
+
+
+def test_a_dollar_receipt_never_matches_a_franc_row(
+    client: TestClient, outbox: Outbox, store: MemoryStore, ai: FakeAi
+) -> None:
+    # 4218 is $42.18 on the receipt but 4,218 F CFA on this account (M12, D-89).
+    h = bank_user(client, outbox)
+    francs = new_account(client, h, "Ecobank", currency="XOF")
+    import_file(client, h, francs, "x.csv", b"Date,Description,Amount\n2026-10-01,KEY FOOD,-4218\n")
+    receipt = scan(client, h).json()
+    assert receipt["candidates"] == []
+    r = client.post(f"/api/v1/receipts/{receipt['id']}/confirm", headers=h, json={"mode": "cash"})
+    assert r.status_code == 200 and r.json()["transaction"]["currency"] == "USD"

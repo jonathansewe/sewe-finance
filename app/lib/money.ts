@@ -7,17 +7,40 @@
  */
 
 import { INTL_LOCALE, isLanguage, type Language } from '@/i18n';
+import type { Currency } from '@/lib/api';
+
+/** Digits after the decimal point (ISO 4217): the CFA franc has none. */
+export const EXPONENT: Record<Currency, number> = { USD: 2, EUR: 2, XOF: 0 };
 
 function locale(language: string): string {
   return INTL_LOCALE[isLanguage(language) ? language : 'en'];
 }
 
-export function formatCents(cents: number, language: Language | string): string {
+/**
+ * An amount in minor units → text: 1500 is "$15.00" in USD but "F CFA 1,500"
+ * in XOF. Spanish Intl writes "XOF"; we show "F CFA" everywhere, as people
+ * who use the franc write it.
+ */
+export function formatMoney(
+  minor: number,
+  currency: Currency,
+  language: Language | string,
+): string {
+  const places = EXPONENT[currency];
   return new Intl.NumberFormat(locale(language), {
     style: 'currency',
-    currency: 'USD',
+    currency,
     currencyDisplay: 'narrowSymbol',
-  }).format(cents / 100);
+    minimumFractionDigits: places,
+    maximumFractionDigits: places,
+  })
+    .format(minor / 10 ** places)
+    .replace('XOF', 'F CFA');
+}
+
+/** US dollars: the receipt screen and anything that is dollars-only for now. */
+export function formatCents(cents: number, language: Language | string): string {
+  return formatMoney(cents, 'USD', language);
 }
 
 /** "2026-10-03" → "Oct 3" / "3 oct." — read as a calendar date, no time zone. */

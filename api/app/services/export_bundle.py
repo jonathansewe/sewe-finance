@@ -41,6 +41,7 @@ FIELDS: dict[str, tuple[str, ...]] = {
         "institution_name",
         "type",
         "last4",
+        "currency",  # M12: every amount of the account is in this currency
         "current_balance_cents",
         "import_format",
     ),

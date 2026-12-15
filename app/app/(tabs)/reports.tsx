@@ -6,6 +6,9 @@
  * Every number comes from the API's services/reports.py, the same code the
  * AI chat will use (M7), so the two can never disagree. Exports download a
  * CSV or PDF of exactly the period on screen (web).
+ *
+ * Each report is in one currency (M12). With accounts in more than one, a
+ * switcher picks which; amounts are never converted or added across them.
  */
 
 import { useFocusEffect } from 'expo-router';
@@ -23,6 +26,7 @@ import {
   api,
   ApiError,
   type ByCategory,
+  type Currency,
   type MerchantTotal,
   type ReportPeriod,
   type Subscription,
@@ -31,7 +35,7 @@ import {
 } from '@/lib/api';
 import { categoryLabel, useCategories } from '@/lib/categories';
 import { fromIso, periodLabel, shift, todayIso } from '@/lib/dates';
-import { formatCents, formatDay } from '@/lib/money';
+import { formatDay, formatMoney } from '@/lib/money';
 import { fonts, size } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -55,19 +59,42 @@ export default function ReportsScreen() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [exporting, setExporting] = useState<'csv' | 'pdf' | null>(null);
-  const money = (cents: number) => formatCents(cents, i18n.language);
+  const [currencies, setCurrencies] = useState<Currency[]>([]);
+  const [currency, setCurrency] = useState<Currency>('USD');
+  // Format with the currency the API says the numbers are in, not the
+  // switcher's: while a new currency loads, the old figures keep their sign.
+  const shownCurrency = data?.summary.currency ?? currency;
+  const money = (minor: number) => formatMoney(minor, shownCurrency, i18n.language);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      const params = { period, on };
+      api
+        .reportCurrencies()
+        .then(({ items }) => {
+          if (!active) return;
+          setCurrencies(items);
+          // Someone with only franc accounts should land on francs.
+          setCurrency((current) => (items.length && !items.includes(current) ? items[0] : current));
+        })
+        .catch(() => undefined); // the reports below show any real error
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const params = { period, on, currency };
       void reloadCategories();
       Promise.all([
         api.reportSummary(params),
         api.reportByCategory(params),
         api.reportTrend(params),
         api.reportTopMerchants(params),
-        api.subscriptions(),
+        api.subscriptions(currency),
       ])
         .then(([summary, byCategory, trend, merchants, subscriptions]) => {
           if (!active) return;
@@ -78,7 +105,7 @@ export default function ReportsScreen() {
       return () => {
         active = false;
       };
-    }, [period, on, reloadCategories]),
+    }, [period, on, currency, reloadCategories]),
   );
 
   async function exportAs(format: 'csv' | 'pdf') {
@@ -88,12 +115,13 @@ export default function ReportsScreen() {
     }
     setExporting(format);
     try {
-      const blob = await api.exportReport(format, { period, on });
+      const blob = await api.exportReport(format, { period, on, currency });
       // Hand the file to the browser as a download, then free the memory.
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `sewe-${data?.summary.start ?? on}-${data?.summary.end ?? on}.${format}`;
+      const suffix = currency === 'USD' ? '' : `-${currency}`;
+      link.download = `sewe-${data?.summary.start ?? on}-${data?.summary.end ?? on}${suffix}.${format}`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (e) {
@@ -139,6 +167,15 @@ export default function ReportsScreen() {
         }}
         options={PERIODS.map((p) => ({ value: p, label: t(`reports.${p}`) }))}
       />
+      {currencies.length > 1 ? (
+        <Segmented
+          testID="report-currency"
+          accessibilityLabel={t('currency.reportsSwitch')}
+          value={currency}
+          onChange={setCurrency}
+          options={currencies.map((c) => ({ value: c, label: t(`currency.short.${c}`) }))}
+        />
+      ) : null}
       <View style={styles.stepper}>
         <Pressable
           onPress={() => setOn(shift(on, period, -1))}

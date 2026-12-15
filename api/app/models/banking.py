@@ -24,7 +24,7 @@ from sqlalchemy import (
     Uuid,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models import Base, TableMixin
 
@@ -43,6 +43,7 @@ class Account(TableMixin, Base):
         CheckConstraint("type IN ('checking', 'savings', 'credit', 'cash')", name="type"),
         CheckConstraint("import_format IN ('csv', 'ofx')", name="import_format"),
         CheckConstraint("last4 ~ '^[0-9]{4}$'", name="last4"),
+        CheckConstraint("currency IN ('USD', 'EUR', 'XOF')", name="currency"),
     )
 
     user_id: Mapped[uuid.UUID] = _user_fk()
@@ -54,6 +55,10 @@ class Account(TableMixin, Base):
     # Set by the first confirmed import and never changed: CSV and OFX hash
     # the same transaction differently, so mixing them would duplicate rows (D-19).
     import_format: Mapped[str | None] = mapped_column(String(3))
+    # ISO 4217 code (M12, D-86). Every amount on this account, its balance and
+    # its transactions, is in this currency's minor unit. Locked once the
+    # account has transactions: changing it would silently rescale them.
+    currency: Mapped[str] = mapped_column(String(3), default="USD", server_default="USD")
     # The latest balance a statement printed, and its date (D-57). The
     # current balance = that + every transaction dated after it.
     statement_balance_cents: Mapped[int | None] = mapped_column(BigInteger)
@@ -120,6 +125,9 @@ class Transaction(TableMixin, Base):
     # Who decided: a rule (the user's or a built-in keyword), the AI, or the
     # user by hand. "user" is never overwritten automatically (M4, SPEC 7.2).
     category_source: Mapped[str | None] = mapped_column(String(10))
+    # Read-only link to the account, loaded in the same query (a JOIN), so the
+    # API can say which currency each row is in without one query per row (M12).
+    account: Mapped[Account] = relationship(lazy="joined", viewonly=True)
 
 
 class BankCsvMapping(TableMixin, Base):

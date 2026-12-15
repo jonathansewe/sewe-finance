@@ -18,6 +18,7 @@ def test_create_list_patch_delete_account(client: TestClient, outbox: Outbox) ->
             "type": "checking",
             "last4": "1234",
             "import_format": None,
+            "currency": "USD",
             "current_balance_cents": 0,
             "balance_source": "transactions",
             "balance_as_of": None,

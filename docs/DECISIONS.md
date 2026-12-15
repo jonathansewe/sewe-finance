@@ -1499,3 +1499,43 @@ The **end-to-end** accuracy with the real model is measured by `api/scripts/eval
 **Reason.** A policy that promises more than the code does is worse than none. It is plain-language, not legal advice, and says so.
 
 **Rejected alternative.** *A generated boilerplate policy:* it would describe things this app doesn't do.
+
+## D-86 · Amounts are minor units of the account's currency
+*2026-12-15 · M12 (multi-currency; not in SPEC, defined by Jonathan's request "US dollars, CFA francs and euros side by side") · `api/app/services/currency.py`, `api/app/services/money.py`, migration `0007`*
+
+**Decision.**
+- `accounts.currency` (`USD`, `EUR` or `XOF`, default `USD`; existing accounts became `USD`). A transaction's currency is its account's: there is no per-row currency column.
+- `*_cents` columns keep their names but now mean **minor units**: cents for USD and EUR, whole francs for XOF, whose ISO 4217 exponent is 0. `exponent(currency)` is the one place that knows 2 vs 0.
+- The account's currency decides how a statement is read. For a 0-decimal currency, `1.500` / `1,500` are thousands separators (1,500 F CFA); for USD, `1.500` stays $1.50. A franc amount with non-zero decimals is an error, not a rounding.
+- OFX files declare their currency (`<CURDEF>`). If it differs from the account's, the import is refused (`currency_mismatch`, 422).
+
+**Reason.** Integer minor units keep the D-01 "never a float" rule for every currency. Putting currency on the account matches how banks work: one account, one currency.
+
+**Rejected alternatives.** *Renaming `*_cents` to `*_minor`:* touches every table, API field and exercise for a naming gain. The meaning is documented instead. *Storing XOF ×100 (fake cents):* every display and parser would need a special case, and "1500" in the database would mean 15 francs.
+
+## D-87 · Never convert, never sum across currencies
+*2026-12-15 · M12 · `api/app/services/reports.py`, `app/app/(tabs)/index.tsx`, `app/app/(tabs)/reports.tsx`*
+
+**Decision.** Every report is for one currency (`?currency=`, default `USD`). `load_rows` joins the account and filters on it, so no total can mix currencies. `GET /reports/currencies` lists the user's currencies; the app shows a switcher only when there are two or more, and someone with only franc accounts lands on francs. Home shows one total per currency.
+
+**Reason.** A combined total needs an exchange rate. A rate SEWE picks is a number SEWE made up, and it changes daily; showing it as "your balance" would be wrong in a way that looks right. Side by side is exact.
+
+**Rejected alternative.** *A converted grand total with a live rate:* needs a rate provider (a new external dependency and API key) and still isn't what any bank shows. It could come later as a clearly labeled estimate.
+
+## D-88 · An account's currency locks once it has transactions
+*2026-12-15 · M12 · `api/app/routers/accounts.py`*
+
+**Decision.** `PATCH /accounts/{id}` may change `currency` only while the account has no transactions; afterwards it answers 409 `account_currency_locked`. This works like the import-format lock (D-19).
+
+**Reason.** Relabeling 1500 from USD to XOF turns $15.00 into 1,500 F CFA without changing a byte. A wrong pick on an empty account is still fixable.
+
+## D-89 · Receipts and the AI chat stay in US dollars for now
+*2026-12-15 · M12 · `api/app/services/receipts.py`, `api/app/ai/prompts/chat_v1.py`*
+
+**Decision.**
+- Receipts are read as dollars. Card matching only considers USD accounts, and cash entries go to a USD cash account. A $42.18 receipt can't match a 4,218 F CFA row just because the integers are equal.
+- The chat tools use the reports defaults (USD). The system prompt now says the chat covers dollar accounts only and points to Reports for the others.
+
+**Reason.** Both need more than this milestone. Receipt OCR would have to recognize the currency printed on the receipt. The chat's grounding check only recognizes dollar amounts (`services/grounding.py`), so francs in an answer would slip past the check unverified (D-75). Shipping them half-done would give wrong answers. The limits are stated, not hidden.
+
+**Follow-up.** Currency-aware receipts (prompt + schema) and chat tools that take a `currency` argument, with grounding that recognizes `€` and `F CFA`. The chat prompt change is untested against the live model (no API key in CI, Q20).

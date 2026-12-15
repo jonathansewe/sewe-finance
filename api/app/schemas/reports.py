@@ -5,10 +5,14 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from app.services.currency import Currency
+
 
 class Range(BaseModel):
     start: date
     end: date
+    # Every amount in the response is in this currency's minor unit (M12).
+    currency: Currency = "USD"
 
 
 class SummaryOut(Range):
@@ -35,6 +39,7 @@ class TrendPoint(Range):
 
 
 class TrendOut(BaseModel):
+    currency: Currency = "USD"
     items: list[TrendPoint]
 
 
@@ -49,6 +54,7 @@ class TopMerchantsOut(Range):
 
 
 class SubscriptionOut(BaseModel):
+    currency: Currency = "USD"
     merchant: str
     description: str
     typical_amount_cents: int
@@ -56,3 +62,9 @@ class SubscriptionOut(BaseModel):
     last_seen_on: date
     next_expected_on: date
     count: int
+
+
+class CurrenciesOut(BaseModel):
+    """Which currencies the user has accounts in: one report per currency."""
+
+    items: list[Currency]

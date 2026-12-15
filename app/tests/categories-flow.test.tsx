@@ -26,6 +26,7 @@ const tx = (id: string, description: string, category_id: string | null): Transa
   posted_on: '2026-10-03',
   description,
   amount_cents: -290,
+  currency: 'USD',
   is_cash: false,
   category_id,
   category_source: category_id ? 'rule' : null,

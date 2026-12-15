@@ -372,3 +372,31 @@ passes it, then run it, and look at `money_figures` in `grounding.py` to see why
 - **Say what the code does.** A privacy policy is a promise; each line here matches behavior.
 
 **Exercise.** `exercises/M9`: write `validate_production_settings` yourself. `cd api && uv run pytest ../exercises/M9`.
+
+## M12 · Several currencies, side by side
+
+*M10 and M11 don't exist in this repo's plan; M12 was defined by Jonathan's request: "US dollars, CFA francs and euros side by side".*
+
+**What we built.** Each account has a currency: US dollar, euro or CFA franc (`XOF`). Statements are read in that currency, balances and transactions show it, Home has one total per currency, and Reports has a currency switcher. Nothing is ever converted.
+
+**Files**
+
+| File | What it does |
+|---|---|
+| `api/app/services/currency.py` | The three currencies and their decimals (2, 2, 0). |
+| `api/app/services/money.py` | `parse_amount_cents(text, currency)` (your exercise): text → integer minor units. |
+| `api/alembic/versions/0007_account_currency.py` | Adds `accounts.currency`; existing accounts become USD. |
+| `api/app/services/reports.py` | Every report filters on one currency. |
+| `api/app/services/report_text.py` | `money()` writes `-1 500 F CFA` / `-€1,234.56` for PDFs. |
+| `app/lib/money.ts` | `formatMoney(minor, currency, language)` for the screens. |
+
+**Ideas worth knowing**
+
+- **Minor units.** Store the smallest unit as an integer. For dollars that is cents; the CFA franc has no cents, so it is whole francs. The number 1500 means nothing without its currency.
+- **The same text, different numbers.** `1.500` is $1.50 but 1,500 F CFA. The parser needs to know the currency *before* it reads, which is why the account carries it.
+- **Refuse instead of guess.** An OFX file in francs imported into a dollar account would be off by 100×; the import stops with a clear message.
+- **Don't add apples and oranges.** A total across currencies needs an exchange rate. Showing several exact totals beats one invented one.
+- **Lock what can't change safely.** Once rows exist, changing an account's currency would silently change what they're worth.
+- **Say what doesn't work yet.** Receipts and the chat are still dollars-only, and the chat is told to say so.
+
+**Exercise.** `exercises/M12`: write `parse_amount_cents(text, currency)` yourself. `cd api && uv run pytest ../exercises/M12`.
