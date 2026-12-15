@@ -55,6 +55,7 @@
   },
   "private": true,
   "jest": {
+    "testTimeout": 30000,
     "projects": [
       {
         "displayName": "app",
@@ -64,8 +65,7 @@
         ],
         "setupFiles": [
           "<rootDir>/tests/setup.ts"
-        ],
-        "testTimeout": 30000
+        ]
       },
       {
         "displayName": "exercises",
