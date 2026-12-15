@@ -32,6 +32,8 @@ from app.services.storage import ObjectStore, receipt_key
 MATCH_DAYS = 3
 DAILY_SCANS = 30  # SPEC 11.3: a per-user daily limit on receipt AI calls
 DRAFT_DAYS = 7
+# Receipt totals and cash entries are dollars for now (M12, D-89).
+RECEIPT_CURRENCY = "USD"
 
 
 @dataclass(frozen=True)
@@ -110,11 +112,18 @@ def get_receipt(db: Session, user: User, receipt_id: uuid.UUID) -> Receipt:
 
 
 def candidates(db: Session, user: User, receipt: Receipt) -> list[Transaction]:
-    """Card rows this receipt could be: same amount, ±3 days, not yet linked."""
+    """Card rows this receipt could be: same amount, ±3 days, not yet linked.
+
+    Receipts are read in US dollars (M12, D-89), so only USD accounts qualify:
+    1500 is $15.00 on a receipt but 1,500 F CFA on a franc account.
+    """
     if receipt.total_cents is None or receipt.purchased_on is None:
         return []
     rows = db.scalars(
-        select(Transaction).where(
+        select(Transaction)
+        .join(Account, Account.id == Transaction.account_id)
+        .where(
+            Account.currency == RECEIPT_CURRENCY,
             Transaction.user_id == user.id,
             Transaction.amount_cents == -receipt.total_cents,
             Transaction.posted_on >= receipt.purchased_on - timedelta(days=MATCH_DAYS),
@@ -136,11 +145,21 @@ def candidates(db: Session, user: User, receipt: Receipt) -> list[Transaction]:
 def _cash_account(db: Session, user: User) -> Account:
     account = db.scalar(
         select(Account)
-        .where(Account.user_id == user.id, Account.type == "cash")
+        .where(
+            Account.user_id == user.id,
+            Account.type == "cash",
+            Account.currency == RECEIPT_CURRENCY,
+        )
         .order_by(Account.created_at)
     )
     if account is None:
-        account = Account(user_id=user.id, nickname="Cash", type="cash", current_balance_cents=0)
+        account = Account(
+            user_id=user.id,
+            nickname="Cash",
+            type="cash",
+            currency=RECEIPT_CURRENCY,
+            current_balance_cents=0,
+        )
         db.add(account)
         db.flush()
     return account

@@ -357,5 +357,19 @@
     "s7p": "Cada noche se hace una copia cifrada de la base de datos y se conserva 30 días. Tras eliminar tu cuenta, tus datos desaparecen de las copias cuando estas caducan, en un máximo de 30 días.",
     "s8h": "Preguntas y cambios",
     "s8p": "Abre una incidencia en la página de GitHub de este proyecto para cualquier pregunta. Si esta política cambia de forma importante, la fecha de arriba cambia y la app te lo indicará."
+  },
+  "currency": {
+    "label": "Moneda",
+    "name": {
+      "USD": "Dólar estadounidense ($)",
+      "EUR": "Euro (€)",
+      "XOF": "Franco CFA (F CFA)"
+    },
+    "short": {
+      "USD": "$",
+      "EUR": "€",
+      "XOF": "F CFA"
+    },
+    "reportsSwitch": "Moneda del informe"
   }
 }

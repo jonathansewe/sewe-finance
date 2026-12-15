@@ -1,6 +1,6 @@
 /** Cents and dates are formatted per language, with no time-zone shift. */
 
-import { formatCents, formatDay, parseDollars, parseIsoDate } from '@/lib/money';
+import { formatCents, formatDay, formatMoney, parseDollars, parseIsoDate } from '@/lib/money';
 
 it('formats cents in each language', () => {
   expect(formatCents(-123456, 'en')).toBe('-$1,234.56');
@@ -9,6 +9,17 @@ it('formats cents in each language', () => {
   expect(formatCents(-123456, 'fr').replace(/\s/g, ' ')).toBe('-1 234,56 $');
   expect(formatCents(0, 'es')).toMatch(/0[.,]00/);
   expect(formatCents(100, 'xx')).toBe('$1.00'); // unknown language → English
+});
+
+it('formats euros and CFA francs from minor units (M12)', () => {
+  const plain = (text: string) => text.replace(/\s/g, ' ');
+  expect(formatMoney(-123456, 'EUR', 'en')).toBe('-€1,234.56');
+  expect(plain(formatMoney(-123456, 'EUR', 'fr'))).toBe('-1 234,56 €');
+  // The franc has no decimals: 1500 is 1,500 francs, not 15.00.
+  expect(plain(formatMoney(1500, 'XOF', 'en'))).toBe('F CFA 1,500');
+  expect(plain(formatMoney(-1500, 'XOF', 'fr'))).toBe('-1 500 F CFA');
+  expect(formatMoney(1500, 'XOF', 'es')).not.toContain('XOF'); // "F CFA" in every language
+  expect(formatMoney(-123456, 'USD', 'en')).toBe(formatCents(-123456, 'en'));
 });
 
 it('reads ISO dates as calendar days, not UTC instants', () => {

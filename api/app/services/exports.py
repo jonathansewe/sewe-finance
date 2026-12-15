@@ -26,13 +26,24 @@ CategoryNames = dict[uuid.UUID | None, str]
 
 
 def csv_bytes(
-    rows: Sequence[Row], names: CategoryNames, accounts: dict[uuid.UUID, str], language: str
+    rows: Sequence[Row],
+    names: CategoryNames,
+    accounts: dict[uuid.UUID, str],
+    language: str,
+    currency: str = "USD",
 ) -> bytes:
     text = labels(language)
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(
-        [text["date"], text["description"], text["amount"], text["category"], text["account"]]
+        [
+            text["date"],
+            text["description"],
+            text["amount"],
+            text["category"],
+            text["account"],
+            text["currency"],
+        ]
     )
     for r in rows:
         writer.writerow(
@@ -40,9 +51,10 @@ def csv_bytes(
                 r.posted_on.isoformat(),
                 # A leading =, +, - or @ would run as a formula in Excel (CSV injection).
                 ("'" + r.description) if r.description[:1] in "=+-@" else r.description,
-                plain_amount(r.amount_cents),
+                plain_amount(r.amount_cents, currency),
                 names.get(r.category_id, category_name(None, None, language)),
                 accounts.get(r.account_id, ""),
+                currency,  # every row says what its number means (M12)
             ]
         )
     # UTF-8 with a BOM, so Excel shows accents (é, ñ) correctly.
@@ -58,6 +70,7 @@ def pdf_bytes(
     subs: Sequence[Subscription],
     names: CategoryNames,
     language: str,
+    currency: str = "USD",
 ) -> bytes:
     text = labels(language)
     styles = getSampleStyleSheet()
@@ -90,9 +103,9 @@ def pdf_bytes(
             [
                 [text["spent"], text["income"], text["net"]],
                 [
-                    money(sums.spent_cents, language),
-                    money(sums.income_cents, language),
-                    money(sums.net_cents, language),
+                    money(sums.spent_cents, language, currency),
+                    money(sums.income_cents, language, currency),
+                    money(sums.net_cents, language, currency),
                 ],
             ],
             [2.2 * inch] * 3,
@@ -105,7 +118,7 @@ def pdf_bytes(
                 [
                     names.get(c.category_id, text["none"]),
                     str(c.count),
-                    money(c.spent_cents, language),
+                    money(c.spent_cents, language, currency),
                 ]
                 for c in categories
             ],
@@ -118,7 +131,10 @@ def pdf_bytes(
             Paragraph(text["merchants"], styles["Heading2"]),
             table(
                 [[text["merchant"], text["count"], text["amount"]]]
-                + [[m.merchant, str(m.count), money(m.spent_cents, language)] for m in merchants],
+                + [
+                    [m.merchant, str(m.count), money(m.spent_cents, language, currency)]
+                    for m in merchants
+                ],
                 [3.4 * inch, 1.2 * inch, 2.0 * inch],
             ),
         ]
@@ -140,7 +156,7 @@ def pdf_bytes(
                         s.description,
                         str(s.cadence_days),
                         s.next_expected_on.isoformat(),
-                        money(s.typical_amount_cents, language),
+                        money(s.typical_amount_cents, language, currency),
                     ]
                     for s in subs
                 ],

@@ -11,14 +11,16 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { formatCents, formatDay } from '@/lib/money';
+import type { Currency } from '@/lib/api';
+import { formatDay, formatMoney } from '@/lib/money';
 import { fonts, size } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type Props = {
   description: string;
   postedOn: string;
-  amountCents: number;
+  amountCents: number; // minor units of `currency`
+  currency?: Currency; // default USD
   badge?: string;
   category?: { label: string; color: string | null };
   onPress?: () => void;
@@ -30,10 +32,11 @@ type Props = {
 export function TxRow(props: Props) {
   const { description, postedOn, amountCents, badge, category, onPress, selected, last, testID } =
     props;
+  const currency = props.currency ?? 'USD';
   const { i18n } = useTranslation();
   const { colors } = useTheme();
   const income = amountCents > 0;
-  const amount = (income ? '+' : '') + formatCents(amountCents, i18n.language);
+  const amount = (income ? '+' : '') + formatMoney(amountCents, currency, i18n.language);
   const label = [description, formatDay(postedOn, i18n.language, true), amount, category?.label]
     .filter(Boolean)
     .join(', ');

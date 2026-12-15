@@ -190,11 +190,11 @@ def _parse(
                     date_formats=DATE_FORMATS,
                 )
             mapping = suggested
-        statement = parse_csv(table, mapping)
+        statement = parse_csv(table, mapping, account.currency)
         if mapping_json is not None:  # the user's answer: remember it (D-58)
             _remember_mapping(db, user, account, signature, table.delimiter, mapping)
     else:
-        statement = parse_ofx(data)
+        statement = parse_ofx(data, account.currency)
     hashes = compute_dedupe_hashes(
         [DedupeInput(r.posted_on, r.amount_cents, r.description, r.fitid) for r in statement.rows],
         account.id,

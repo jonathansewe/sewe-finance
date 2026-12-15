@@ -357,5 +357,19 @@
     "s7p": "An encrypted copy of the database is made every night and kept for 30 days. After you delete your account, your data disappears from backups when they expire, within 30 days.",
     "s8h": "Questions and changes",
     "s8p": "Open an issue on this project's GitHub page with any question. If this policy changes in a way that matters, the date above changes and the app will say so."
+  },
+  "currency": {
+    "label": "Currency",
+    "name": {
+      "USD": "US dollar ($)",
+      "EUR": "Euro (€)",
+      "XOF": "CFA franc (F CFA)"
+    },
+    "short": {
+      "USD": "$",
+      "EUR": "€",
+      "XOF": "F CFA"
+    },
+    "reportsSwitch": "Report currency"
   }
 }

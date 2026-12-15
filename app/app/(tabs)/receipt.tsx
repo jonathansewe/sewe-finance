@@ -268,6 +268,7 @@ export default function ReceiptScreen() {
                 description={tx.description}
                 postedOn={tx.posted_on}
                 amountCents={tx.amount_cents}
+                currency={tx.currency}
                 badge={i === 0 ? t('receipt.bestMatch') : undefined}
                 category={{
                   label: categoryLabel(tx.category_id ? byId.get(tx.category_id) : undefined, t),

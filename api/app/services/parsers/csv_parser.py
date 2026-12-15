@@ -256,7 +256,8 @@ def suggest_mapping(table: CsvTable) -> tuple[CsvMapping | None, bool]:
     return mapping, sure
 
 
-def parse_csv(table: CsvTable, mapping: CsvMapping) -> ParsedStatement:
+def parse_csv(table: CsvTable, mapping: CsvMapping, currency: str = "USD") -> ParsedStatement:
+    """Read every row; amounts are read in the account's currency (M12)."""
     mapping.validate(len(table.header))
     statement = ParsedStatement()
     last_balance: tuple[date, int] | None = None
@@ -278,7 +279,7 @@ def parse_csv(table: CsvTable, mapping: CsvMapping) -> ParsedStatement:
                 "csv_row_invalid", f"Row {line}: unreadable date {date_cell!r}", row=line
             ) from None
         try:
-            amount = _row_amount(row, mapping)
+            amount = _row_amount(row, mapping, currency)
         except AmountError:
             raise StatementError(
                 "csv_row_invalid", f"Row {line}: unreadable amount", row=line
@@ -289,7 +290,7 @@ def parse_csv(table: CsvTable, mapping: CsvMapping) -> ParsedStatement:
         statement.rows.append(ParsedRow(posted_on, description, amount))
         if mapping.balance_column is not None and row[mapping.balance_column]:
             try:
-                balance = parse_amount_cents(row[mapping.balance_column])
+                balance = parse_amount_cents(row[mapping.balance_column], currency)
             except AmountError:
                 continue
             if last_balance is None or posted_on >= last_balance[0]:
@@ -301,15 +302,15 @@ def parse_csv(table: CsvTable, mapping: CsvMapping) -> ParsedStatement:
     return statement
 
 
-def _row_amount(row: list[str], mapping: CsvMapping) -> int:
+def _row_amount(row: list[str], mapping: CsvMapping, currency: str) -> int:
     if mapping.amount_column is not None:
-        amount = parse_amount_cents(row[mapping.amount_column])
+        amount = parse_amount_cents(row[mapping.amount_column], currency)
     else:
         assert mapping.debit_column is not None and mapping.credit_column is not None
         debit_cell, credit_cell = row[mapping.debit_column], row[mapping.credit_column]
         if not debit_cell and not credit_cell:
             raise AmountError("no debit or credit")
-        debit = abs(parse_amount_cents(debit_cell)) if debit_cell else 0
-        credit = abs(parse_amount_cents(credit_cell)) if credit_cell else 0
+        debit = abs(parse_amount_cents(debit_cell, currency)) if debit_cell else 0
+        credit = abs(parse_amount_cents(credit_cell, currency)) if credit_cell else 0
         amount = credit - debit
     return -amount if mapping.negate else amount

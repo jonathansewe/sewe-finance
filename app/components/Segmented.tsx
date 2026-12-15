@@ -18,13 +18,21 @@ type Props<T extends string> = {
   value: T;
   onChange: (value: T) => void;
   testID?: string;
+  accessibilityLabel?: string; // what the group chooses, for screen readers
 };
 
-export function Segmented<T extends string>({ options, value, onChange, testID }: Props<T>) {
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  testID,
+  accessibilityLabel,
+}: Props<T>) {
   const { colors } = useTheme();
   return (
     <View
       accessibilityRole="radiogroup"
+      accessibilityLabel={accessibilityLabel}
       testID={testID}
       style={[styles.row, { backgroundColor: colors.chip }]}
     >

@@ -30,6 +30,7 @@ const ACCOUNT: Account = {
   type: 'checking',
   last4: null,
   import_format: null,
+  currency: 'USD',
   current_balance_cents: 0,
   balance_source: 'transactions',
   balance_as_of: null,
@@ -112,7 +113,7 @@ it('empty home → new account → preview → confirm → report', async () => 
   expect(screen.queryByTestId('import-report')).toBeNull();
 
   const created = calls.find((c) => c.method === 'POST' && c.path === '/accounts');
-  expect(created?.body).toEqual({ nickname: 'Everyday', type: 'credit' });
+  expect(created?.body).toEqual({ nickname: 'Everyday', type: 'credit', currency: 'USD' });
   const upload = calls.find((c) => c.path === '/imports/preview');
   expect(upload?.body).toEqual({ file: 'oct.csv', account_id: 'acc-1' });
   // Uploads are not /auth/* calls, so no cookies are sent with them.

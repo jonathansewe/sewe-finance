@@ -1,6 +1,8 @@
 /**
  * Accounts tab (home): total balance, one tile per account, and the most
- * recent transactions. Before any import it shows the empty state from the
+ * recent transactions. With accounts in several currencies there is one
+ * total per currency, never a sum across them (M12): adding dollars to CFA
+ * francs would need an exchange rate, and a made-up rate is a wrong number. Before any import it shows the empty state from the
  * design canvas, whose "Import a statement" button opens the import flow.
  *
  * Data reloads every time the tab comes into focus, so the numbers are
@@ -17,9 +19,9 @@ import { Card } from '@/components/Card';
 import { FormError } from '@/components/FormError';
 import { Screen } from '@/components/Screen';
 import { TxRow } from '@/components/TxRow';
-import { type Account, api, type Transaction } from '@/lib/api';
+import { type Account, api, CURRENCIES, type Transaction } from '@/lib/api';
 import { categoryLabel, useCategories } from '@/lib/categories';
-import { formatCents, formatDay } from '@/lib/money';
+import { formatDay, formatMoney } from '@/lib/money';
 import { fonts, size } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -52,8 +54,14 @@ export default function AccountsScreen() {
   );
 
   const openImport = () => router.push('/import');
-  const total = (accounts ?? []).reduce((sum, a) => sum + a.current_balance_cents, 0);
   const hasData = (accounts ?? []).some((a) => a.transaction_count > 0);
+  // One total per currency held, in a fixed order (USD, EUR, XOF).
+  const totals = CURRENCIES.flatMap((currency) => {
+    const mine = (accounts ?? []).filter((a) => a.currency === currency);
+    return mine.length
+      ? [{ currency, minor: mine.reduce((sum, a) => sum + a.current_balance_cents, 0) }]
+      : [];
+  });
 
   return (
     <Screen title={t('titles.accounts')}>
@@ -62,9 +70,23 @@ export default function AccountsScreen() {
         {accounts === null && !error ? (
           <ActivityIndicator color={colors.heroText} />
         ) : (
-          <Text testID="total-balance" style={[styles.big, { color: colors.heroText }]}>
-            {hasData ? formatCents(total, i18n.language) : '—'}
-          </Text>
+          <View>
+            {hasData ? (
+              totals.map((tot, i) => (
+                <Text
+                  key={tot.currency}
+                  testID={i === 0 ? 'total-balance' : `total-balance-${tot.currency}`}
+                  style={[i === 0 ? styles.big : styles.bigSecond, { color: colors.heroText }]}
+                >
+                  {formatMoney(tot.minor, tot.currency, i18n.language)}
+                </Text>
+              ))
+            ) : (
+              <Text testID="total-balance" style={[styles.big, { color: colors.heroText }]}>
+                —
+              </Text>
+            )}
+          </View>
         )}
         {hasData ? (
           <View style={styles.tiles}>
@@ -75,7 +97,7 @@ export default function AccountsScreen() {
                   {a.last4 ? ` ··${a.last4}` : ''}
                 </Text>
                 <Text style={[styles.tileAmount, { color: colors.heroText }]}>
-                  {formatCents(a.current_balance_cents, i18n.language)}
+                  {formatMoney(a.current_balance_cents, a.currency, i18n.language)}
                 </Text>
                 <Text numberOfLines={1} style={[styles.tileNote, { color: colors.heroSub }]}>
                   {a.balance_source === 'statement' && a.balance_as_of
@@ -138,6 +160,7 @@ export default function AccountsScreen() {
                 description={tx.description}
                 postedOn={tx.posted_on}
                 amountCents={tx.amount_cents}
+                currency={tx.currency}
                 category={{
                   label: categoryLabel(tx.category_id ? byId.get(tx.category_id) : undefined, t),
                   color: (tx.category_id && byId.get(tx.category_id)?.color) || null,
@@ -155,6 +178,7 @@ export default function AccountsScreen() {
 const styles = StyleSheet.create({
   small: { fontFamily: fonts.body, fontSize: size.small },
   big: { fontFamily: fonts.heading, fontSize: size.bigNumber, letterSpacing: -0.5 },
+  bigSecond: { fontFamily: fonts.heading, fontSize: 22, letterSpacing: -0.3 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tile: { borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, minWidth: '31%', flexGrow: 1 },
   tileName: { fontFamily: fonts.body, fontSize: 11 },

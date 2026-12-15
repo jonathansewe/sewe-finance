@@ -25,7 +25,9 @@ import {
   type AccountType,
   api,
   ApiError,
+  CURRENCIES,
   type CsvMapping,
+  type Currency,
   type ImportResult,
   type MappingRequired,
   type PreviewReady,
@@ -52,6 +54,9 @@ export default function ImportScreen() {
   const [accountId, setAccountId] = useState<string>(NEW);
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<AccountType>('checking');
+  // The account's currency decides how the file's amounts are read: "1.500"
+  // is 1,500 francs on an XOF account but $1.50 on a USD one (M12).
+  const [newCurrency, setNewCurrency] = useState<Currency>('USD');
   const [file, setFile] = useState<UploadFile | null>(null);
   const [mappingInfo, setMappingInfo] = useState<MappingRequired | null>(null);
   const [mapping, setMapping] = useState<CsvMapping | null>(null);
@@ -112,7 +117,7 @@ export default function ImportScreen() {
     try {
       let target = accountId;
       if (target === NEW) {
-        const created = await api.createAccount(newName.trim(), newType);
+        const created = await api.createAccount(newName.trim(), newType, newCurrency);
         setAccounts((list) => [...list, created]);
         setAccountId(created.id);
         target = created.id;
@@ -178,9 +183,14 @@ export default function ImportScreen() {
   }
 
   const accountOptions = [
-    ...accounts.map((a) => ({ value: a.id, label: a.nickname })),
+    ...accounts.map((a) => ({
+      value: a.id,
+      label:
+        a.currency === 'USD' ? a.nickname : `${a.nickname} · ${t(`currency.short.${a.currency}`)}`,
+    })),
     { value: NEW, label: t('import.newAccount') },
   ];
+  const previewCurrency = accounts.find((a) => a.id === accountId)?.currency ?? newCurrency;
   const canPreview = !!file && (accountId !== NEW || newName.trim().length > 0);
   const columnOptions = (mappingInfo?.columns ?? []).map((name, i) => ({
     value: i,
@@ -219,6 +229,13 @@ export default function ImportScreen() {
               value={newType}
               onChange={setNewType}
               testID="account-type"
+            />
+            <ChipPicker
+              label={t('currency.label')}
+              options={CURRENCIES.map((value) => ({ value, label: t(`currency.name.${value}`) }))}
+              value={newCurrency}
+              onChange={setNewCurrency}
+              testID="account-currency"
             />
           </>
         ) : null}
@@ -355,6 +372,7 @@ export default function ImportScreen() {
                 description={row.description}
                 postedOn={row.posted_on}
                 amountCents={row.amount_cents}
+                currency={previewCurrency}
                 badge={row.is_duplicate ? t('import.duplicate') : undefined}
                 category={{
                   label: categoryLabel(row.category_id ? byId.get(row.category_id) : undefined, t),

@@ -11,6 +11,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from app.services.currency import Currency
+
 AccountType = Literal["checking", "savings", "credit", "cash"]
 
 
@@ -19,6 +21,7 @@ class AccountIn(BaseModel):
     institution_name: str | None = Field(default=None, max_length=80)
     type: AccountType
     last4: str | None = Field(default=None, pattern=r"^\d{4}$")
+    currency: Currency = "USD"
 
 
 class AccountPatch(BaseModel):
@@ -26,6 +29,8 @@ class AccountPatch(BaseModel):
     institution_name: str | None = Field(default=None, max_length=80)
     type: AccountType | None = None
     last4: str | None = Field(default=None, pattern=r"^\d{4}$")
+    # Only while the account has no transactions (409 account_currency_locked).
+    currency: Currency | None = None
 
 
 class AccountOut(BaseModel):
@@ -35,6 +40,8 @@ class AccountOut(BaseModel):
     type: AccountType
     last4: str | None
     import_format: Literal["csv", "ofx"] | None
+    currency: Currency
+    # In the currency's minor unit: cents for USD/EUR, francs for XOF (M12).
     current_balance_cents: int
     # "statement": anchored on a balance the bank printed; "transactions":
     # just the sum of imported rows, because no statement showed a balance.
@@ -101,7 +108,8 @@ class TransactionOut(BaseModel):
     account_id: uuid.UUID
     posted_on: date
     description: str
-    amount_cents: int
+    amount_cents: int  # minor units of `currency` (M12)
+    currency: Currency
     is_cash: bool
     category_id: uuid.UUID | None = None  # None = Uncategorized
     category_source: CategorySource | None = None
